@@ -1,0 +1,2178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F52BA" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="比例计算" />
+  <title>耗材比例计算器</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230F52BA'/%3E%3Cstop offset='100%25' stop-color='%230D9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='url(%23g)'/%3E%3Crect x='24' y='24' width='36' height='36' rx='8' fill='%23F8FAFC'/%3E%3Crect x='68' y='24' width='36' height='36' rx='8' fill='%23F8FAFC'/%3E%3Crect x='24' y='68' width='36' height='36' rx='8' fill='%23F8FAFC'/%3E%3Crect x='68' y='68' width='36' height='36' rx='8' fill='%23FBBF24'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --card-active: #F8FAFF;
+      --text-main: #0F172A;
+      --text-sub: #64748B;
+      --text-muted: #94A3B8;
+      --primary: #0F52BA;
+      --primary-dark: #0A3D8F;
+      --primary-light: #EFF6FF;
+      --accent: #0D9488;
+      --accent-light: #F0FDFA;
+      --amber: #D97706;
+      --danger: #DC2626;
+      --danger-light: #FEF2F2;
+      --border: #E2E8F0;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 20px -4px rgba(15, 82, 186, 0.18);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      min-height: 100%;
+      overscroll-behavior-y: none;
+      user-select: none;
+    }
+
+    input, textarea {
+      user-select: auto;
+      font-family: inherit;
+    }
+
+    .app-shell {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(74px + var(--safe-bottom));
+    }
+
+    /* 局域网下载 APK 醒目横幅（仅浏览器打开且存在 APK 时展示，App 内部自动隐藏） */
+    .apk-banner {
+      background: linear-gradient(90deg, #059669, #0D9488);
+      color: #FFFFFF;
+      padding: 10px 14px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .apk-banner.visible {
+      display: flex;
+    }
+
+    .apk-dl-btn {
+      background: #FFFFFF;
+      color: #065F46;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      flex-shrink: 0;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      padding: calc(12px + var(--safe-top)) 16px 10px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .app-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px;
+      padding: 6px;
+      flex-shrink: 0;
+    }
+
+    .app-logo span {
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 2px;
+    }
+
+    .app-logo span:last-child {
+      background: #FBBF24;
+    }
+
+    .topbar-title-wrap {
+      min-width: 0;
+    }
+
+    .topbar-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preset-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+      margin-top: 2px;
+      cursor: pointer;
+    }
+
+    /* 主内容区 */
+    .main-content {
+      padding: 12px 14px 20px;
+      flex: 1;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* 汇总大看板 */
+    .summary-card {
+      background: linear-gradient(135deg, #0F52BA 0%, #0C4A6E 55%, #0D9488 100%);
+      color: #FFFFFF;
+      border-radius: var(--radius-lg);
+      padding: 16px 16px 14px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 14px;
+    }
+
+    .summary-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .summary-label {
+      font-size: 12.5px;
+      opacity: 0.88;
+      font-weight: 500;
+    }
+
+    .summary-main-val {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1.18;
+      margin-top: 3px;
+      word-break: break-all;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-sub-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .summary-sub-item {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .summary-sub-label {
+      font-size: 11.5px;
+      opacity: 0.82;
+    }
+
+    .summary-sub-val {
+      font-size: 17px;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+    }
+
+    .summary-toolbar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-top: 11px;
+    }
+
+    .tool-chip {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.13);
+      color: #FFFFFF;
+      height: 34px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 0 4px;
+      white-space: nowrap;
+    }
+
+    .tool-chip:active {
+      background: rgba(255, 255, 255, 0.26);
+      transform: scale(0.97);
+    }
+
+    /* 各个项目卡片 */
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .calc-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 13px 14px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .calc-card.has-qty {
+      border-color: rgba(15, 82, 186, 0.42);
+      background: var(--card-active);
+    }
+
+    .calc-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .item-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .item-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 17px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .calc-card.has-qty .item-avatar {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .item-meta {
+      min-width: 0;
+    }
+
+    .item-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .item-formula-hint {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .item-unit-tag {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .item-fixed-tag {
+      color: #B45309;
+      background: #FEF3C7;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-weight: 700;
+      font-size: 11.5px;
+    }
+
+    /* 数量步进输入器 */
+    .stepper {
+      display: flex;
+      align-items: center;
+      background: #F1F5F9;
+      border-radius: 11px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .calc-card.has-qty .stepper {
+      background: #FFFFFF;
+      border-color: rgba(15, 82, 186, 0.35);
+    }
+
+    .step-btn {
+      width: 38px;
+      height: 38px;
+      border: none;
+      background: #FFFFFF;
+      color: var(--text-main);
+      border-radius: 8px;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .calc-card.has-qty .step-btn {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .step-btn:active {
+      transform: scale(0.92);
+    }
+
+    .qty-input {
+      width: 66px;
+      height: 38px;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-main);
+      outline: none;
+      padding: 0 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .qty-input::placeholder {
+      color: #CBD5E1;
+      font-weight: 600;
+    }
+
+    /* 单项计算结果栏 */
+    .calc-card-results {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 11px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .res-box {
+      border-radius: 9px;
+      padding: 7px 10px;
+      background: #F8FAFC;
+    }
+
+    .res-box.highlight {
+      background: #F0FDFA;
+    }
+
+    .calc-card.has-qty .res-box.highlight {
+      background: #CCFBF1;
+    }
+
+    .res-label {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .res-val {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+    }
+
+    .calc-card.has-qty .res-val {
+      color: var(--text-main);
+    }
+
+    .calc-card.has-qty .res-box.highlight .res-val {
+      color: #0F766E;
+      font-size: 17.5px;
+      font-weight: 800;
+    }
+
+    /* 设置页 */
+    .section-card {
+      background: var(--card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .section-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .preset-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preset-pill {
+      border: 1.5px solid var(--border);
+      background: #F8FAFC;
+      color: var(--text-main);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preset-pill.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .setting-item-row {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 10px;
+      background: #FAFCFF;
+    }
+
+    .setting-mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .mode-seg {
+      display: inline-flex;
+      background: #E2E8F0;
+      padding: 2px;
+      border-radius: 8px;
+    }
+
+    .mode-seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .mode-seg-btn.active {
+      background: #FFFFFF;
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .setting-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr 1.1fr;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .field-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .field-input {
+      width: 100%;
+      height: 38px;
+      border: 1px solid #CBD5E1;
+      border-radius: 9px;
+      padding: 0 9px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-main);
+      background: #FFFFFF;
+      outline: none;
+    }
+
+    .field-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(15, 82, 186, 0.14);
+    }
+
+    .field-suffix {
+      position: absolute;
+      right: 8px;
+      font-size: 12.5px;
+      color: var(--text-sub);
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    .setting-item-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .mini-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--text-sub);
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mini-btn.danger {
+      color: var(--danger);
+      border-color: #FECACA;
+      background: var(--danger-light);
+    }
+
+    .full-btn {
+      width: 100%;
+      height: 42px;
+      border-radius: 11px;
+      border: 1.5px dashed var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .full-btn.reset {
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--text-sub);
+      margin-top: 8px;
+      height: 38px;
+      font-size: 13px;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      gap: 12px;
+    }
+
+    .switch-info-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .switch-info-desc {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .toggle-switch {
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      background: #CBD5E1;
+      border: none;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+
+    .toggle-switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .toggle-switch.on {
+      background: var(--primary);
+    }
+
+    .toggle-switch.on::after {
+      transform: translateX(20px);
+    }
+
+    /* 历史记录 */
+    .history-empty {
+      text-align: center;
+      padding: 44px 20px;
+      color: var(--text-sub);
+      background: var(--card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+    }
+
+    .history-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .history-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .history-note {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 13.5px;
+    }
+
+    .history-items {
+      font-size: 13px;
+      color: var(--text-main);
+      background: #F8FAFC;
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin: 6px 0 9px;
+      line-height: 1.6;
+    }
+
+    .history-totals {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .history-highlight {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0F766E;
+    }
+
+    /* 底部导航栏 */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding-bottom: var(--safe-bottom);
+      z-index: 40;
+    }
+
+    .bottom-nav-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      height: 60px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* 弹窗与 Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #FFFFFF;
+      width: 100%;
+      max-width: 400px;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      margin: 0 0 10px;
+    }
+
+    .modal-body {
+      font-size: 13.5px;
+      color: var(--text-sub);
+      line-height: 1.6;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .modal-btn {
+      flex: 1;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .modal-btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(76px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(16px);
+      background: rgba(15, 23, 42, 0.92);
+      color: #FFFFFF;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 120;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 360px) {
+      .summary-main-val {
+        font-size: 27px;
+      }
+      .qty-input {
+        width: 54px;
+      }
+      .setting-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 浏览器访问时展示直接下载原生 APK 安装包横幅（App 内运行自动隐藏） -->
+    <div class="apk-banner" id="apkBanner">
+      <div>
+        <div style="font-weight:700;">📦 原生安卓安装包已就绪</div>
+        <div style="font-size:11.5px;opacity:0.9;">安装后即可关闭电脑，手机断网独立全屏用</div>
+      </div>
+      <a class="apk-dl-btn" href="./ratio-calculator.apk" download="耗材比例计算器.apk">点击下载 .apk</a>
+    </div>
+
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="app-logo" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="topbar-title-wrap">
+          <h1 class="topbar-title">耗材比例计算器</h1>
+          <div class="preset-badge" id="currentPresetBadge" title="点击管理或切换方案">
+            <span id="currentPresetName">默认方案</span> ▾
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="main-content">
+      <!-- 页签1：日常计算 -->
+      <section class="tab-panel active" id="panel-calc">
+        <div class="summary-card">
+          <div class="summary-top">
+            <div>
+              <div class="summary-label">折算总合计（∑ 各项目折算小计）</div>
+              <div class="summary-main-val" id="grandRatioTotal">0</div>
+            </div>
+          </div>
+
+          <div class="summary-sub-grid">
+            <div class="summary-sub-item">
+              <div class="summary-sub-label">原价总合计（∑ 单价 × 数量）</div>
+              <div class="summary-sub-val" id="grandRawTotal">0</div>
+            </div>
+            <div class="summary-sub-item">
+              <div class="summary-sub-label">已输入总数量</div>
+              <div class="summary-sub-val" id="grandQtyTotal">0</div>
+            </div>
+          </div>
+
+          <div class="summary-toolbar">
+            <button type="button" class="tool-chip" id="btnClearQty">↺ 归零</button>
+            <button type="button" class="tool-chip" id="btnBatchQty">≡ 同填数</button>
+            <button type="button" class="tool-chip" id="btnCopyResult">📋 复制</button>
+            <button type="button" class="tool-chip" id="btnSaveHistory">💾 存记录</button>
+          </div>
+        </div>
+
+        <div class="item-list" id="calcItemList"></div>
+      </section>
+
+      <!-- 页签2：参数与方案设置 -->
+      <section class="tab-panel" id="panel-settings">
+        <div class="section-card">
+          <div class="section-title-row">
+            <h2 class="section-title">预设方案切换</h2>
+            <button type="button" class="mini-btn" id="btnNewPreset">+ 新建方案</button>
+          </div>
+          <div class="preset-pills" id="presetPills"></div>
+          <div style="display:flex; gap:8px; margin-top:10px;" id="presetActionRow">
+            <button type="button" class="mini-btn" id="btnRenamePreset">重命名当前方案</button>
+            <button type="button" class="mini-btn danger" id="btnDeletePreset">删除当前方案</button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title-row">
+            <h2 class="section-title">项目单价与折算规则</h2>
+            <span style="font-size:12px;color:var(--text-sub);">修改自动保存在本机</span>
+          </div>
+          <div id="settingsItemList"></div>
+          <button type="button" class="full-btn" id="btnAddItem">+ 新增计算项目</button>
+          <button type="button" class="full-btn reset" id="btnResetDefault">恢复初始默认（刀固定300 / 管穿导比例）</button>
+        </div>
+
+        <div class="section-card">
+          <div class="switch-row">
+            <div>
+              <div class="switch-info-title">固定保留两位小数（.00）</div>
+              <div class="switch-info-desc">关闭时自动精简末尾多余的 0（如显示 600、240）</div>
+            </div>
+            <button type="button" class="toggle-switch" id="toggleFixed2" aria-label="固定保留两位小数"></button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title-row">
+            <h2 class="section-title">🔄 换机备份与数据恢复</h2>
+            <span style="font-size:11.5px;color:var(--text-sub);">包含所有方案与历史记录</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--text-sub);margin-bottom:10px;line-height:1.55;">
+            从 A 手机换到 B 手机时：在旧手机点<strong>「导出/分享迁移码」</strong>发到微信，在新手机装好本 App 后点<strong>「粘贴迁移码恢复」</strong>即可一键搬移全部数据。
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" class="full-btn" style="border-style:solid;font-size:13.5px;" id="btnExportBackup">📤 复制迁移码</button>
+            <button type="button" class="full-btn" style="border-style:solid;background:var(--primary);color:#fff;font-size:13.5px;" id="btnOpenRestore">📥 粘贴迁移码恢复</button>
+          </div>
+          <button type="button" class="full-btn reset" id="btnShareBackup">📲 直接调起微信/系统分享迁移码</button>
+        </div>
+      </section>
+
+      <!-- 页签3：本机历史记录 -->
+      <section class="tab-panel" id="panel-history">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span style="font-size:13px; color:var(--text-sub);" id="historyCountText">共 0 条本机记录</span>
+          <button type="button" class="mini-btn danger" id="btnClearHistory">清空全部记录</button>
+        </div>
+        <div id="historyList"></div>
+      </section>
+    </main>
+
+    <!-- 底部导航 -->
+    <nav class="bottom-nav">
+      <div class="bottom-nav-inner">
+        <button type="button" class="nav-item active" data-tab="calc">
+          <svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="10" y2="11"/><line x1="14" y1="11" x2="16" y2="11"/><line x1="8" y1="16" x2="10" y2="16"/><line x1="14" y1="16" x2="16" y2="16"/></svg>
+          <span>计算器</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="settings">
+          <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <span>参数设置</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="history">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>历史记录</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- 通用输入弹窗 -->
+  <div class="modal-backdrop" id="inputModal">
+    <div class="modal-box">
+      <h3 class="modal-title" id="inputModalTitle">输入</h3>
+      <div class="modal-body">
+        <div id="inputModalDesc" style="margin-bottom:8px;"></div>
+        <input type="text" class="field-input" id="inputModalField" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn" id="inputModalCancel">取消</button>
+        <button type="button" class="modal-btn primary" id="inputModalConfirm">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 换机数据恢复弹窗 -->
+  <div class="modal-backdrop" id="restoreModal">
+    <div class="modal-box">
+      <h3 class="modal-title">📥 恢复换机备份数据</h3>
+      <div class="modal-body">
+        <div style="margin-bottom:8px;">将在旧手机复制的<strong>「迁移码」</strong>粘贴到下方输入框（也可点击下方按钮自动读取剪贴板）：</div>
+        <textarea
+          id="restoreTextarea"
+          class="field-input"
+          style="height:105px; padding:8px 10px; font-size:12.5px; font-weight:500; resize:none; line-height:1.45;"
+          placeholder="长按此处粘贴 RATIOCALC_BACKUP_V2:... 开头的迁移码"
+        ></textarea>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px;">
+          <button type="button" class="mini-btn" id="btnPasteFromClip">📋 读取剪贴板填入</button>
+          <label class="mini-btn" style="margin:0; cursor:pointer;">
+            📂 从备份文件导入
+            <input type="file" id="restoreFileInput" accept=".txt,.json" style="display:none;" />
+          </label>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn" id="restoreModalCancel">取消</button>
+        <button type="button" class="modal-btn primary" id="restoreModalConfirm">立即恢复</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. 高精度十进制定点计算引擎（零浮点误差）
+      // ==========================================
+      function parseDecimal(val) {
+        const str = String(val ?? '').trim().replace(/,/g, '');
+        if (!str || str === '-' || str === '.') return { sign: 1n, digits: 0n, scale: 0 };
+        const match = str.match(/^([+-])?(\d*)(?:\.(\d*))?$/);
+        if (!match) return { sign: 1n, digits: 0n, scale: 0 };
+        const sign = match[1] === '-' ? -1n : 1n;
+        const intPart = match[2] || '0';
+        const fracPart = match[3] || '';
+        const combined = (intPart + fracPart).replace(/^0+(?=\d)/, '') || '0';
+        const digits = BigInt(combined);
+        return { sign: digits === 0n ? 1n : sign, digits, scale: fracPart.length };
+      }
+
+      function mulDec(a, b) {
+        const pa = typeof a === 'object' ? a : parseDecimal(a);
+        const pb = typeof b === 'object' ? b : parseDecimal(b);
+        const digits = pa.digits * pb.digits;
+        const sign = digits === 0n ? 1n : pa.sign * pb.sign;
+        return { sign, digits, scale: pa.scale + pb.scale };
+      }
+
+      function divPow10(a, k) {
+        const pa = typeof a === 'object' ? a : parseDecimal(a);
+        return { sign: pa.sign, digits: pa.digits, scale: pa.scale + k };
+      }
+
+      function addDec(a, b) {
+        const pa = typeof a === 'object' ? a : parseDecimal(a);
+        const pb = typeof b === 'object' ? b : parseDecimal(b);
+        const maxScale = Math.max(pa.scale, pb.scale);
+        const va = pa.sign * pa.digits * (10n ** BigInt(maxScale - pa.scale));
+        const vb = pb.sign * pb.digits * (10n ** BigInt(maxScale - pb.scale));
+        const sum = va + vb;
+        if (sum === 0n) return { sign: 1n, digits: 0n, scale: 0 };
+        return { sign: sum < 0n ? -1n : 1n, digits: sum < 0n ? -sum : sum, scale: maxScale };
+      }
+
+      function decToString(dec, fixed2 = false, useGrouping = true) {
+        const p = typeof dec === 'object' ? dec : parseDecimal(dec);
+        const targetScale = fixed2 ? 2 : 6;
+        let digits = p.digits;
+        let scale = p.scale;
+
+        if (scale > targetScale) {
+          const diff = scale - targetScale;
+          const factor = 10n ** BigInt(diff);
+          const half = factor / 2n;
+          digits = (digits + half) / factor;
+          scale = targetScale;
+        } else if (fixed2 && scale < 2) {
+          digits = digits * (10n ** BigInt(2 - scale));
+          scale = 2;
+        }
+
+        let raw = digits.toString().padStart(scale + 1, '0');
+        let intStr = scale > 0 ? raw.slice(0, raw.length - scale) : raw;
+        let fracStr = scale > 0 ? raw.slice(raw.length - scale) : '';
+
+        if (!fixed2 && fracStr) {
+          fracStr = fracStr.replace(/0+$/, '');
+        }
+
+        if (useGrouping) {
+          intStr = intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        }
+
+        const signPrefix = p.sign < 0n && (intStr !== '0' || fracStr !== '') ? '-' : '';
+        return fracStr ? `${signPrefix}${intStr}.${fracStr}` : `${signPrefix}${intStr}`;
+      }
+
+      // ==========================================
+      // 2. 默认初始参数（刀固定300 / 管穿导按比例）与本地存储
+      // ==========================================
+      const STORAGE_KEY = 'local_ratio_calc_state_v2';
+      const LEGACY_KEY = 'local_ratio_calc_state_v1';
+
+      function getInitialItems() {
+        return [
+          { id: 'item_dao', name: '刀', price: '2954', mode: 'fixed', fixedVal: '300', ratio: '10' },
+          { id: 'item_guan', name: '管', price: '2400', mode: 'ratio', fixedVal: '240', ratio: '10' },
+          { id: 'item_chuan', name: '穿', price: '2100', mode: 'ratio', fixedVal: '315', ratio: '15' },
+          { id: 'item_dao2', name: '导', price: '3500', mode: 'ratio', fixedVal: '350', ratio: '10' }
+        ];
+      }
+
+      function normalizeItem(it) {
+        const mode = it.mode === 'fixed' ? 'fixed' : 'ratio';
+        return {
+          id: it.id || ('item_' + Math.random().toString(36).slice(2, 8)),
+          name: it.name ?? '项目',
+          price: String(it.price ?? '0'),
+          mode,
+          fixedVal: String(it.fixedVal ?? '300'),
+          ratio: String(it.ratio ?? '10')
+        };
+      }
+
+      function createDefaultState() {
+        return {
+          activePresetId: 'preset_default',
+          fixed2: false,
+          presets: [
+            {
+              id: 'preset_default',
+              name: '默认方案',
+              items: getInitialItems()
+            }
+          ],
+          quantities: {},
+          history: []
+        };
+      }
+
+      let state = loadState();
+
+      function loadState() {
+        try {
+          let raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            // 若存在旧版 v1 缓存，迁移历史记录并将“刀”自动升级为固定值 300
+            const legacyRaw = localStorage.getItem(LEGACY_KEY);
+            if (legacyRaw) {
+              const legacy = JSON.parse(legacyRaw);
+              const fresh = createDefaultState();
+              if (Array.isArray(legacy.history)) fresh.history = legacy.history;
+              if (typeof legacy.fixed2 === 'boolean') fresh.fixed2 = legacy.fixed2;
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+              return fresh;
+            }
+            return createDefaultState();
+          }
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.presets) || parsed.presets.length === 0) {
+            return createDefaultState();
+          }
+          parsed.presets.forEach((p) => {
+            p.items = (p.items || []).map(normalizeItem);
+          });
+          parsed.quantities = parsed.quantities || {};
+          parsed.history = Array.isArray(parsed.history) ? parsed.history : [];
+          parsed.fixed2 = Boolean(parsed.fixed2);
+          if (!parsed.presets.some((p) => p.id === parsed.activePresetId)) {
+            parsed.activePresetId = parsed.presets[0].id;
+          }
+          return parsed;
+        } catch (_) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      function getActivePreset() {
+        return state.presets.find((p) => p.id === state.activePresetId) || state.presets[0];
+      }
+
+      function haptic() {
+        if (navigator.vibrate) {
+          try { navigator.vibrate(8); } catch (_) {}
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+      }
+
+      // ==========================================
+      // 3. 计算核心逻辑（兼容「固定数值」与「按比例%」）
+      // ==========================================
+      function getUnitConvertDec(item) {
+        if (item.mode === 'fixed') {
+          return parseDecimal(item.fixedVal);
+        }
+        return divPow10(mulDec(item.price, item.ratio), 2);
+      }
+
+      function computeAll() {
+        const preset = getActivePreset();
+        let totalRaw = { sign: 1n, digits: 0n, scale: 0 };
+        let totalRatio = { sign: 1n, digits: 0n, scale: 0 };
+        let totalQty = { sign: 1n, digits: 0n, scale: 0 };
+
+        const rows = preset.items.map((item) => {
+          const qtyStr = state.quantities[item.id] ?? '';
+          const qtyDec = parseDecimal(qtyStr);
+          const priceDec = parseDecimal(item.price);
+          const isFixed = item.mode === 'fixed';
+
+          // 原价小计 = 单价 × 数量
+          const rawSubDec = mulDec(priceDec, qtyDec);
+
+          // 单件折算 & 折算小计
+          let unitRatioDec;
+          let ratioSubDec;
+          if (isFixed) {
+            unitRatioDec = parseDecimal(item.fixedVal);
+            ratioSubDec = mulDec(unitRatioDec, qtyDec);
+          } else {
+            const ratioDec = parseDecimal(item.ratio);
+            unitRatioDec = divPow10(mulDec(priceDec, ratioDec), 2);
+            ratioSubDec = divPow10(mulDec(rawSubDec, ratioDec), 2);
+          }
+
+          totalRaw = addDec(totalRaw, rawSubDec);
+          totalRatio = addDec(totalRatio, ratioSubDec);
+          totalQty = addDec(totalQty, qtyDec);
+
+          return {
+            item,
+            isFixed,
+            qtyStr,
+            hasQty: qtyDec.digits > 0n,
+            unitRatioDec,
+            rawSubDec,
+            ratioSubDec
+          };
+        });
+
+        return { rows, totalRaw, totalRatio, totalQty };
+      }
+
+      // ==========================================
+      // 4. 界面渲染
+      // ==========================================
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderSummaryAndCards(recreateDom = true) {
+        const preset = getActivePreset();
+        document.getElementById('currentPresetName').textContent = preset.name;
+
+        const { rows, totalRaw, totalRatio, totalQty } = computeAll();
+        const f2 = state.fixed2;
+
+        document.getElementById('grandRatioTotal').textContent = decToString(totalRatio, f2, true);
+        document.getElementById('grandRawTotal').textContent = decToString(totalRaw, f2, true);
+        document.getElementById('grandQtyTotal').textContent = decToString(totalQty, false, true);
+
+        const listEl = document.getElementById('calcItemList');
+
+        if (!recreateDom && listEl.children.length === rows.length) {
+          rows.forEach((r, idx) => {
+            const card = listEl.children[idx];
+            card.classList.toggle('has-qty', r.hasQty);
+            card.querySelector('[data-role="raw-sub"]').textContent = decToString(r.rawSubDec, f2, true);
+            card.querySelector('[data-role="ratio-sub"]').textContent = decToString(r.ratioSubDec, f2, true);
+          });
+          return;
+        }
+
+        listEl.innerHTML = rows.map((r) => {
+          const badgeChar = Array.from(r.item.name.trim() || '项')[0];
+          const priceFmt = decToString(r.item.price, false, true);
+          const ratioFmt = decToString(r.item.ratio, false, false);
+          const unitRatioFmt = decToString(r.unitRatioDec, f2, true);
+          const rawSubFmt = decToString(r.rawSubDec, f2, true);
+          const ratioSubFmt = decToString(r.ratioSubDec, f2, true);
+
+          const ruleSubtitle = r.isFixed
+            ? `单价 ${priceFmt} · <span class="item-fixed-tag">固定 ${unitRatioFmt}/件</span>`
+            : `单价 ${priceFmt} · 比例 ${ratioFmt}% <span class="item-unit-tag">(${unitRatioFmt}/件)</span>`;
+
+          const rightBoxTitle = r.isFixed ? '固定折算' : '比例折算';
+          const rightBoxFormula = r.isFixed ? `${unitRatioFmt}×数量` : `× ${ratioFmt}%`;
+
+          return `
+            <div class="calc-card ${r.hasQty ? 'has-qty' : ''}" data-item-id="${escapeHtml(r.item.id)}">
+              <div class="calc-card-header">
+                <div class="item-info">
+                  <div class="item-avatar">${escapeHtml(badgeChar)}</div>
+                  <div class="item-meta">
+                    <div class="item-name">${escapeHtml(r.item.name)}</div>
+                    <div class="item-formula-hint">${ruleSubtitle}</div>
+                  </div>
+                </div>
+                <div class="stepper">
+                  <button type="button" class="step-btn" data-action="dec" aria-label="减少数量">−</button>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    class="qty-input"
+                    placeholder="0"
+                    value="${escapeHtml(r.qtyStr)}"
+                    aria-label="${escapeHtml(r.item.name)}数量"
+                  />
+                  <button type="button" class="step-btn" data-action="inc" aria-label="增加数量">+</button>
+                </div>
+              </div>
+              <div class="calc-card-results">
+                <div class="res-box">
+                  <div class="res-label">
+                    <span>原价小计</span>
+                    <span>单价×数量</span>
+                  </div>
+                  <div class="res-val" data-role="raw-sub">${rawSubFmt}</div>
+                </div>
+                <div class="res-box highlight">
+                  <div class="res-label">
+                    <span>${rightBoxTitle}</span>
+                    <span>${rightBoxFormula}</span>
+                  </div>
+                  <div class="res-val" data-role="ratio-sub">${ratioSubFmt}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderSettings() {
+        const preset = getActivePreset();
+        const pillsEl = document.getElementById('presetPills');
+        pillsEl.innerHTML = state.presets.map((p) => `
+          <button type="button" class="preset-pill ${p.id === preset.id ? 'active' : ''}" data-preset-id="${escapeHtml(p.id)}">
+            ${escapeHtml(p.name)}
+          </button>
+        `).join('');
+
+        document.getElementById('btnDeletePreset').style.display = state.presets.length > 1 ? 'inline-block' : 'none';
+
+        const listEl = document.getElementById('settingsItemList');
+        listEl.innerHTML = preset.items.map((item, idx) => {
+          const isFixed = item.mode === 'fixed';
+          const unitVal = getUnitConvertDec(item);
+
+          const thirdFieldHtml = isFixed
+            ? `
+              <div class="field-group">
+                <label>固定数值</label>
+                <div class="field-input-wrap">
+                  <input type="text" inputmode="decimal" class="field-input" style="padding-right:30px;" data-field="fixedVal" value="${escapeHtml(item.fixedVal)}" placeholder="300" />
+                  <span class="field-suffix">/件</span>
+                </div>
+              </div>
+            `
+            : `
+              <div class="field-group">
+                <label>比例</label>
+                <div class="field-input-wrap">
+                  <input type="text" inputmode="decimal" class="field-input" style="padding-right:24px;" data-field="ratio" value="${escapeHtml(item.ratio)}" placeholder="10" />
+                  <span class="field-suffix">%</span>
+                </div>
+              </div>
+            `;
+
+          return `
+            <div class="setting-item-row" data-idx="${idx}">
+              <div class="setting-mode-bar">
+                <span style="font-size:12px;font-weight:700;color:var(--text-sub);">折算方式</span>
+                <div class="mode-seg">
+                  <button type="button" class="mode-seg-btn ${!isFixed ? 'active' : ''}" data-set-mode="ratio">按比例 %</button>
+                  <button type="button" class="mode-seg-btn ${isFixed ? 'active' : ''}" data-set-mode="fixed">固定数值</button>
+                </div>
+              </div>
+              <div class="setting-grid">
+                <div class="field-group">
+                  <label>项目名称</label>
+                  <input type="text" class="field-input" data-field="name" value="${escapeHtml(item.name)}" placeholder="如：刀" />
+                </div>
+                <div class="field-group">
+                  <label>单价</label>
+                  <input type="text" inputmode="decimal" class="field-input" data-field="price" value="${escapeHtml(item.price)}" placeholder="0" />
+                </div>
+                ${thirdFieldHtml}
+              </div>
+              <div class="setting-item-footer">
+                <span>单件折算值：<strong data-role="unit-preview" style="color:var(--accent);">${decToString(unitVal, state.fixed2, true)}</strong>${isFixed ? '（固定）' : ''}</span>
+                <div class="mini-btns">
+                  <button type="button" class="mini-btn" data-move="-1" ${idx === 0 ? 'disabled style="opacity:0.4"' : ''}>↑ 上移</button>
+                  <button type="button" class="mini-btn" data-move="1" ${idx === preset.items.length - 1 ? 'disabled style="opacity:0.4"' : ''}>↓ 下移</button>
+                  <button type="button" class="mini-btn danger" data-del="1" ${preset.items.length <= 1 ? 'disabled style="opacity:0.4"' : ''}>删除</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const toggleBtn = document.getElementById('toggleFixed2');
+        toggleBtn.classList.toggle('on', state.fixed2);
+      }
+
+      function renderHistory() {
+        const listEl = document.getElementById('historyList');
+        const countEl = document.getElementById('historyCountText');
+        countEl.textContent = `共 ${state.history.length} 条本机记录`;
+        document.getElementById('btnClearHistory').style.display = state.history.length > 0 ? 'inline-block' : 'none';
+
+        if (state.history.length === 0) {
+          listEl.innerHTML = `
+            <div class="history-empty">
+              <div style="font-size:28px; margin-bottom:8px;">📒</div>
+              <div style="font-weight:600; color:var(--text-main); margin-bottom:4px;">暂无保存的计算记录</div>
+              <div style="font-size:12.5px;">在计算器页面输入数量后，点「💾 存记录」即可保存在本机备查</div>
+            </div>
+          `;
+          return;
+        }
+
+        const f2 = state.fixed2;
+        listEl.innerHTML = state.history.map((rec) => {
+          const linesHtml = rec.lines.map((l) =>
+            `${escapeHtml(l.name)} × <strong>${escapeHtml(l.qty)}</strong>（原价 ${decToString(l.rawSub, f2, true)} / 折算 <strong>${decToString(l.ratioSub, f2, true)}</strong>）`
+          ).join('<br/>');
+
+          return `
+            <div class="history-card" data-rec-id="${escapeHtml(rec.id)}">
+              <div class="history-head">
+                <span class="history-note">${escapeHtml(rec.note || rec.presetName || '计算记录')}</span>
+                <span>${escapeHtml(rec.time)}</span>
+              </div>
+              <div class="history-items">${linesHtml}</div>
+              <div class="history-totals">
+                <div>
+                  <div style="color:var(--text-sub);font-size:12px;">原价合计：${decToString(rec.totalRaw, f2, true)}</div>
+                  <div>折算总合计：<span class="history-highlight">${decToString(rec.totalRatio, f2, true)}</span></div>
+                </div>
+                <div class="mini-btns">
+                  <button type="button" class="mini-btn" data-hist-copy="1">复制</button>
+                  <button type="button" class="mini-btn danger" data-hist-del="1">删除</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        renderSummaryAndCards(true);
+        renderSettings();
+        renderHistory();
+      }
+
+      // ==========================================
+      // 5. 事件交互绑定
+      // ==========================================
+      function switchTab(tabName) {
+        document.querySelectorAll('.nav-item').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+          panel.classList.toggle('active', panel.id === `panel-${tabName}`);
+        });
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          haptic();
+          switchTab(btn.dataset.tab);
+        });
+      });
+
+      document.getElementById('currentPresetBadge').addEventListener('click', () => {
+        haptic();
+        switchTab('settings');
+      });
+
+      const calcListEl = document.getElementById('calcItemList');
+
+      calcListEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.step-btn');
+        if (!btn) return;
+        haptic();
+        const card = btn.closest('.calc-card');
+        const itemId = card.dataset.itemId;
+        const input = card.querySelector('.qty-input');
+        const cur = parseDecimal(state.quantities[itemId] || '0');
+        let next;
+        if (btn.dataset.action === 'inc') {
+          next = addDec(cur, { sign: 1n, digits: 1n, scale: 0 });
+        } else {
+          next = addDec(cur, { sign: -1n, digits: 1n, scale: 0 });
+          if (next.sign < 0n) next = { sign: 1n, digits: 0n, scale: 0 };
+        }
+        const nextStr = next.digits === 0n ? '' : decToString(next, false, false);
+        state.quantities[itemId] = nextStr;
+        input.value = nextStr;
+        saveState();
+        renderSummaryAndCards(false);
+      });
+
+      calcListEl.addEventListener('input', (e) => {
+        const input = e.target.closest('.qty-input');
+        if (!input) return;
+        const card = input.closest('.calc-card');
+        const itemId = card.dataset.itemId;
+        let cleaned = input.value.replace(/[^\d.]/g, '');
+        const parts = cleaned.split('.');
+        if (parts.length > 2) {
+          cleaned = parts[0] + '.' + parts.slice(1).join('');
+        }
+        if (cleaned !== input.value) {
+          input.value = cleaned;
+        }
+        state.quantities[itemId] = cleaned;
+        saveState();
+        renderSummaryAndCards(false);
+      });
+
+      calcListEl.addEventListener('focusin', (e) => {
+        const input = e.target.closest('.qty-input');
+        if (input && input.value) {
+          setTimeout(() => input.select(), 10);
+        }
+      });
+
+      document.getElementById('btnClearQty').addEventListener('click', () => {
+        haptic();
+        state.quantities = {};
+        saveState();
+        renderSummaryAndCards(true);
+        showToast('已归零重置');
+      });
+
+      let modalConfirmHandler = null;
+      function openInputModal({ title, desc, placeholder, defaultValue, inputMode = 'text' }, onConfirm) {
+        document.getElementById('inputModalTitle').textContent = title;
+        document.getElementById('inputModalDesc').textContent = desc || '';
+        const field = document.getElementById('inputModalField');
+        field.placeholder = placeholder || '';
+        field.value = defaultValue || '';
+        field.setAttribute('inputmode', inputMode);
+        modalConfirmHandler = onConfirm;
+        document.getElementById('inputModal').classList.add('open');
+        setTimeout(() => {
+          field.focus();
+          if (field.value) field.select();
+        }, 50);
+      }
+
+      function closeInputModal() {
+        document.getElementById('inputModal').classList.remove('open');
+        modalConfirmHandler = null;
+      }
+
+      document.getElementById('inputModalCancel').addEventListener('click', closeInputModal);
+      document.getElementById('inputModalConfirm').addEventListener('click', () => {
+        const val = document.getElementById('inputModalField').value.trim();
+        if (modalConfirmHandler) modalConfirmHandler(val);
+        closeInputModal();
+      });
+      document.getElementById('inputModalField').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('inputModalConfirm').click();
+      });
+
+      document.getElementById('btnBatchQty').addEventListener('click', () => {
+        haptic();
+        openInputModal({
+          title: '批量统一填数量',
+          desc: '输入一个数量，将同时填入当前所有项目（之后仍可单独加减微调）：',
+          placeholder: '例如：10',
+          defaultValue: '',
+          inputMode: 'decimal'
+        }, (val) => {
+          const cleaned = val.replace(/[^\d.]/g, '');
+          const preset = getActivePreset();
+          preset.items.forEach((it) => {
+            state.quantities[it.id] = cleaned;
+          });
+          saveState();
+          renderSummaryAndCards(true);
+          showToast(cleaned ? `已全部填入数量 ${cleaned}` : '已清空数量');
+        });
+      });
+
+      function buildSummaryText(rows, totalRaw, totalRatio, titleLabel) {
+        const f2 = state.fixed2;
+        const activeRows = rows.filter((r) => r.hasQty);
+        const targetRows = activeRows.length > 0 ? activeRows : rows;
+        const lines = [`【${titleLabel || getActivePreset().name}】`];
+        targetRows.forEach((r) => {
+          const q = r.qtyStr || '0';
+          const p = decToString(r.item.price, false, true);
+          const rawS = decToString(r.rawSubDec, f2, true);
+          const ratioS = decToString(r.ratioSubDec, f2, true);
+          if (r.isFixed) {
+            const fv = decToString(r.item.fixedVal, false, true);
+            lines.push(`· ${r.item.name}：数量 ${q} × 单价 ${p}（原价 ${rawS} | 固定${fv}/件 折算 ${ratioS}）`);
+          } else {
+            const rt = decToString(r.item.ratio, false, false);
+            lines.push(`· ${r.item.name}：数量 ${q} × 单价 ${p}（原价 ${rawS} | ${rt}%折算 ${ratioS}）`);
+          }
+        });
+        lines.push(`----------------`);
+        lines.push(`原价总合计：${decToString(totalRaw, f2, true)}`);
+        lines.push(`折算总合计：${decToString(totalRatio, f2, true)}`);
+        return lines.join('\n');
+      }
+
+      async function copyText(text) {
+        try {
+          if (window.AndroidBridge && typeof window.AndroidBridge.copyText === 'function') {
+            window.AndroidBridge.copyText(text);
+            showToast('已复制计算明细到剪贴板');
+            return;
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            showToast('已复制计算明细到剪贴板');
+            return;
+          }
+        } catch (_) {}
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已复制计算明细到剪贴板');
+      }
+
+      document.getElementById('btnCopyResult').addEventListener('click', () => {
+        haptic();
+        const { rows, totalRaw, totalRatio } = computeAll();
+        copyText(buildSummaryText(rows, totalRaw, totalRatio));
+      });
+
+      document.getElementById('btnSaveHistory').addEventListener('click', () => {
+        haptic();
+        const { rows, totalRaw, totalRatio, totalQty } = computeAll();
+        if (totalQty.digits === 0n) {
+          showToast('请先输入至少一项的数量');
+          return;
+        }
+        openInputModal({
+          title: '保存本次计算记录',
+          desc: '可选填备注（如客户/日期/单号，直接点确定也可）：',
+          placeholder: '选填备注…',
+          defaultValue: ''
+        }, (note) => {
+          const now = new Date();
+          const pad = (n) => String(n).padStart(2, '0');
+          const timeStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+          const activeRows = rows.filter((r) => r.hasQty);
+          state.history.unshift({
+            id: 'rec_' + Date.now(),
+            time: timeStr,
+            note: note,
+            presetName: getActivePreset().name,
+            lines: activeRows.map((r) => ({
+              name: r.item.name,
+              qty: decToString(r.qtyStr, false, true),
+              rawSub: decToString(r.rawSubDec, false, false),
+              ratioSub: decToString(r.ratioSubDec, false, false)
+            })),
+            totalRaw: decToString(totalRaw, false, false),
+            totalRatio: decToString(totalRatio, false, false)
+          });
+          saveState();
+          renderHistory();
+          showToast('已保存到本机历史记录');
+        });
+      });
+
+      // ==========================================
+      // 6. 设置页事件处理
+      // ==========================================
+      document.getElementById('presetPills').addEventListener('click', (e) => {
+        const pill = e.target.closest('.preset-pill');
+        if (!pill) return;
+        haptic();
+        state.activePresetId = pill.dataset.presetId;
+        saveState();
+        renderAll();
+        showToast(`已切换至「${getActivePreset().name}」`);
+      });
+
+      document.getElementById('btnNewPreset').addEventListener('click', () => {
+        openInputModal({
+          title: '新建方案',
+          desc: '将以当前方案参数为基础创建新方案：',
+          placeholder: '如：方案B',
+          defaultValue: ''
+        }, (name) => {
+          if (!name) return;
+          const cur = getActivePreset();
+          const newId = 'preset_' + Date.now();
+          state.presets.push({
+            id: newId,
+            name,
+            items: cur.items.map((it, idx) => ({
+              id: `${newId}_item_${idx}`,
+              name: it.name,
+              price: it.price,
+              mode: it.mode,
+              fixedVal: it.fixedVal,
+              ratio: it.ratio
+            }))
+          });
+          state.activePresetId = newId;
+          saveState();
+          renderAll();
+          showToast(`已创建方案「${name}」`);
+        });
+      });
+
+      document.getElementById('btnRenamePreset').addEventListener('click', () => {
+        const cur = getActivePreset();
+        openInputModal({
+          title: '重命名方案',
+          desc: '请输入新的方案名称：',
+          placeholder: '方案名称',
+          defaultValue: cur.name
+        }, (name) => {
+          if (!name) return;
+          cur.name = name;
+          saveState();
+          renderAll();
+          showToast('已修改方案名称');
+        });
+      });
+
+      document.getElementById('btnDeletePreset').addEventListener('click', () => {
+        if (state.presets.length <= 1) return;
+        const cur = getActivePreset();
+        if (!confirm(`确定删除方案「${cur.name}」吗？`)) return;
+        state.presets = state.presets.filter((p) => p.id !== cur.id);
+        state.activePresetId = state.presets[0].id;
+        saveState();
+        renderAll();
+        showToast('已删除该方案');
+      });
+
+      const settingsListEl = document.getElementById('settingsItemList');
+
+      settingsListEl.addEventListener('input', (e) => {
+        const fieldEl = e.target.closest('.field-input');
+        if (!fieldEl) return;
+        const rowEl = fieldEl.closest('.setting-item-row');
+        const idx = Number(rowEl.dataset.idx);
+        const preset = getActivePreset();
+        const item = preset.items[idx];
+        if (!item) return;
+
+        const field = fieldEl.dataset.field;
+        let val = fieldEl.value;
+        if (field === 'price' || field === 'ratio' || field === 'fixedVal') {
+          val = val.replace(/[^\d.]/g, '');
+          const parts = val.split('.');
+          if (parts.length > 2) val = parts[0] + '.' + parts.slice(1).join('');
+          if (val !== fieldEl.value) fieldEl.value = val;
+        }
+        item[field] = val;
+        saveState();
+
+        const unitVal = getUnitConvertDec(item);
+        rowEl.querySelector('[data-role="unit-preview"]').textContent = decToString(unitVal, state.fixed2, true);
+        renderSummaryAndCards(true);
+      });
+
+      settingsListEl.addEventListener('click', (e) => {
+        const modeBtn = e.target.closest('[data-set-mode]');
+        const moveBtn = e.target.closest('[data-move]');
+        const delBtn = e.target.closest('[data-del]');
+        const rowEl = e.target.closest('.setting-item-row');
+        if (!rowEl) return;
+        const idx = Number(rowEl.dataset.idx);
+        const preset = getActivePreset();
+        const item = preset.items[idx];
+        if (!item) return;
+
+        if (modeBtn) {
+          haptic();
+          const newMode = modeBtn.dataset.setMode;
+          if (item.mode !== newMode) {
+            item.mode = newMode;
+            saveState();
+            renderSettings();
+            renderSummaryAndCards(true);
+          }
+          return;
+        }
+
+        if (moveBtn) {
+          const dir = Number(moveBtn.dataset.move);
+          const targetIdx = idx + dir;
+          if (targetIdx < 0 || targetIdx >= preset.items.length) return;
+          const temp = preset.items[idx];
+          preset.items[idx] = preset.items[targetIdx];
+          preset.items[targetIdx] = temp;
+          saveState();
+          renderSettings();
+          renderSummaryAndCards(true);
+        } else if (delBtn) {
+          if (preset.items.length <= 1) return;
+          if (!confirm(`确定删除项目「${item.name || '未命名'}」吗？`)) return;
+          preset.items.splice(idx, 1);
+          delete state.quantities[item.id];
+          saveState();
+          renderSettings();
+          renderSummaryAndCards(true);
+        }
+      });
+
+      document.getElementById('btnAddItem').addEventListener('click', () => {
+        haptic();
+        const preset = getActivePreset();
+        preset.items.push({
+          id: 'item_' + Date.now(),
+          name: '新项目',
+          price: '1000',
+          mode: 'ratio',
+          fixedVal: '100',
+          ratio: '10'
+        });
+        saveState();
+        renderSettings();
+        renderSummaryAndCards(true);
+        showToast('已添加新项目，可设置比例或固定值');
+      });
+
+      document.getElementById('btnResetDefault').addEventListener('click', () => {
+        if (!confirm('确定恢复为默认参数（刀 2954/固定300、管 2400/10%、穿 2100/15%、导 3500/10%）吗？')) return;
+        const preset = getActivePreset();
+        preset.items = getInitialItems();
+        state.quantities = {};
+        saveState();
+        renderAll();
+        showToast('已恢复初始默认参数');
+      });
+
+      document.getElementById('toggleFixed2').addEventListener('click', () => {
+        haptic();
+        state.fixed2 = !state.fixed2;
+        saveState();
+        renderAll();
+      });
+
+      // ==========================================
+      // 7. 历史记录事件
+      // ==========================================
+      document.getElementById('historyList').addEventListener('click', (e) => {
+        const card = e.target.closest('.history-card');
+        if (!card) return;
+        const recId = card.dataset.recId;
+        const rec = state.history.find((r) => r.id === recId);
+        if (!rec) return;
+
+        if (e.target.closest('[data-hist-del]')) {
+          state.history = state.history.filter((r) => r.id !== recId);
+          saveState();
+          renderHistory();
+          showToast('已删除记录');
+        } else if (e.target.closest('[data-hist-copy]')) {
+          const f2 = state.fixed2;
+          const lines = [`【${rec.note || rec.presetName}】(${rec.time})`];
+          rec.lines.forEach((l) => {
+            lines.push(`· ${l.name}：数量 ${l.qty}（原价 ${decToString(l.rawSub, f2, true)} | 折算 ${decToString(l.ratioSub, f2, true)}）`);
+          });
+          lines.push(`原价合计：${decToString(rec.totalRaw, f2, true)}`);
+          lines.push(`折算总合计：${decToString(rec.totalRatio, f2, true)}`);
+          copyText(lines.join('\n'));
+        }
+      });
+
+      document.getElementById('btnClearHistory').addEventListener('click', () => {
+        if (!confirm('确定清空全部本机历史记录吗？')) return;
+        state.history = [];
+        saveState();
+        renderHistory();
+        showToast('历史记录已清空');
+      });
+
+      // ==========================================
+      // 8. 换机备份导出与导入恢复
+      // ==========================================
+      function encodeBackupPayload(stateObj) {
+        const cleanPayload = {
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          activePresetId: stateObj.activePresetId,
+          fixed2: Boolean(stateObj.fixed2),
+          presets: stateObj.presets,
+          quantities: stateObj.quantities || {},
+          history: stateObj.history || []
+        };
+        const json = JSON.stringify(cleanPayload);
+        const bytes = new TextEncoder().encode(json);
+        let bin = '';
+        const chunkSize = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        return 'RATIOCALC_BACKUP_V2:' + btoa(bin);
+      }
+
+      function decodeBackupPayload(rawText) {
+        const trimmed = String(rawText ?? '').trim();
+        if (!trimmed) {
+          throw new Error('请先粘贴迁移码内容');
+        }
+        const prefixMatch = trimmed.match(/RATIOCALC_BACKUP_V2:([A-Za-z0-9+/=\s]+)/);
+        let jsonStr;
+        if (prefixMatch) {
+          const b64 = prefixMatch[1].replace(/\s+/g, '');
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) {
+            bytes[i] = bin.charCodeAt(i);
+          }
+          jsonStr = new TextDecoder().decode(bytes);
+        } else {
+          jsonStr = trimmed;
+        }
+        const parsed = JSON.parse(jsonStr);
+        if (!parsed || !Array.isArray(parsed.presets) || parsed.presets.length === 0) {
+          throw new Error('迁移码格式不正确，未识别到方案数据');
+        }
+        parsed.presets.forEach((p) => {
+          p.items = (p.items || []).map(normalizeItem);
+        });
+        parsed.quantities = parsed.quantities || {};
+        parsed.history = Array.isArray(parsed.history) ? parsed.history : [];
+        parsed.fixed2 = Boolean(parsed.fixed2);
+        if (!parsed.presets.some((p) => p.id === parsed.activePresetId)) {
+          parsed.activePresetId = parsed.presets[0].id;
+        }
+        return parsed;
+      }
+
+      document.getElementById('btnExportBackup').addEventListener('click', async () => {
+        haptic();
+        const code = encodeBackupPayload(state);
+        await copyText(code);
+        showToast('已复制迁移码，发到新手机粘贴即可恢复');
+      });
+
+      document.getElementById('btnShareBackup').addEventListener('click', async () => {
+        haptic();
+        const code = encodeBackupPayload(state);
+        if (window.AndroidBridge && typeof window.AndroidBridge.shareText === 'function') {
+          window.AndroidBridge.shareText('比例计算器换机迁移码', code);
+          return;
+        }
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: '比例计算器换机迁移码', text: code });
+            return;
+          } catch (_) {}
+        }
+        // 浏览器兜底：触发下载备份文件
+        const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '比例计算器备份.txt';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('已生成备份文件');
+      });
+
+      const restoreModal = document.getElementById('restoreModal');
+      const restoreTextarea = document.getElementById('restoreTextarea');
+
+      document.getElementById('btnOpenRestore').addEventListener('click', () => {
+        haptic();
+        restoreTextarea.value = '';
+        restoreModal.classList.add('open');
+        setTimeout(() => restoreTextarea.focus(), 60);
+      });
+
+      document.getElementById('restoreModalCancel').addEventListener('click', () => {
+        restoreModal.classList.remove('open');
+      });
+
+      document.getElementById('btnPasteFromClip').addEventListener('click', async () => {
+        haptic();
+        try {
+          if (window.AndroidBridge && typeof window.AndroidBridge.readClipboard === 'function') {
+            const clip = window.AndroidBridge.readClipboard();
+            if (clip) {
+              restoreTextarea.value = clip;
+              showToast('已从剪贴板填入');
+              return;
+            }
+          }
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const clip = await navigator.clipboard.readText();
+            if (clip) {
+              restoreTextarea.value = clip;
+              showToast('已从剪贴板填入');
+              return;
+            }
+          }
+        } catch (_) {}
+        showToast('请直接在输入框长按选择「粘贴」');
+      });
+
+      document.getElementById('restoreFileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          restoreTextarea.value = String(reader.result || '');
+          showToast('已读取备份文件内容，点「立即恢复」生效');
+        };
+        reader.readAsText(file, 'UTF-8');
+        e.target.value = '';
+      });
+
+      document.getElementById('restoreModalConfirm').addEventListener('click', () => {
+        try {
+          const restored = decodeBackupPayload(restoreTextarea.value);
+          const pCount = restored.presets.length;
+          const hCount = restored.history.length;
+          if (!confirm(`识别成功：包含 ${pCount} 套方案、${hCount} 条历史记录。\n确定恢复并覆盖本机当前数据吗？`)) {
+            return;
+          }
+          state = {
+            activePresetId: restored.activePresetId,
+            fixed2: restored.fixed2,
+            presets: restored.presets,
+            quantities: restored.quantities,
+            history: restored.history
+          };
+          saveState();
+          renderAll();
+          restoreModal.classList.remove('open');
+          showToast(`恢复成功！共导入 ${pCount} 套方案、${hCount} 条记录`);
+        } catch (err) {
+          alert(err && err.message ? err.message : '迁移码无效，请检查是否复制完整');
+        }
+      });
+
+      // ==========================================
+      // 9. 识别运行环境：若在浏览器访问局域网，自动检测并提供 APK 下载
+      // ==========================================
+      const isInsideNativeApp = Boolean(window.AndroidBridge) || navigator.userAgent.includes('RatioCalcNativeApp');
+      if (!isInsideNativeApp && (location.protocol === 'http:' || location.protocol === 'https:')) {
+        fetch('./ratio-calculator.apk', { method: 'HEAD', cache: 'no-store' })
+          .then((res) => {
+            if (res.ok) {
+              document.getElementById('apkBanner').classList.add('visible');
+            }
+          })
+          .catch(() => {});
+      }
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

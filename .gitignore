@@ -1,0 +1,6 @@
+.cloud_env
+.keystore_pass
+*.keystore
+*.apk
+*.idsig
+.DS_Store

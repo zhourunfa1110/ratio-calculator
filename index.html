@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F52BA" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="比例计算" />
+  <title>计算 · 团队云端版</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #F1F5F9; --card: #FFFFFF; --card-active: #F8FAFF; --card-neg: #FFFBEB;
+      --text-main: #0F172A; --text-sub: #64748B; --text-muted: #94A3B8;
+      --primary: #0F52BA; --primary-light: #EFF6FF; --accent: #0D9488;
+      --amber: #D97706; --amber-light: #FEF3C7; --danger: #DC2626; --danger-light: #FEF2F2;
+      --success: #059669; --success-light: #ECFDF5; --border: #E2E8F0;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06); --shadow-md: 0 8px 20px -4px rgba(15, 82, 186, 0.18);
+      --radius-lg: 16px; --radius-md: 12px;
+      --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, sans-serif;
+      font-size: 15px; line-height: 1.45; min-height: 100%; overscroll-behavior-y: none; user-select: none;
+    }
+    input, textarea, select { user-select: auto; font-family: inherit; }
+    .hidden { display: none !important; }
+    .login-screen { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; background: linear-gradient(160deg, #EFF6FF 0%, #F1F5F9 50%, #F0FDFA 100%); }
+    .login-card { width: 100%; max-width: 400px; background: var(--card); border-radius: 22px; padding: 26px 22px 22px; box-shadow: 0 14px 36px -8px rgba(15, 23, 42, 0.14); border: 1px solid rgba(226, 232, 240, 0.9); }
+    .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .app-logo { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--primary), var(--accent)); display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 7px; flex-shrink: 0; }
+    .app-logo span { background: rgba(255, 255, 255, 0.92); border-radius: 2px; }
+    .app-logo span:last-child { background: #FBBF24; }
+    .login-title { font-size: 19px; font-weight: 800; margin: 0; }
+    .login-sub { font-size: 12.5px; color: var(--text-sub); margin-top: 2px; }
+    .form-row { margin-bottom: 13px; }
+    .form-row label { display: block; font-size: 12.5px; font-weight: 700; color: var(--text-sub); margin-bottom: 5px; }
+    .field-input { width: 100%; height: 42px; border: 1px solid #CBD5E1; border-radius: 10px; padding: 0 12px; font-size: 15px; font-weight: 600; color: var(--text-main); background: #FFFFFF; outline: none; }
+    .field-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 82, 186, 0.12); }
+    .primary-btn { width: 100%; height: 44px; border: none; border-radius: 11px; background: linear-gradient(135deg, var(--primary), #1D4ED8); color: #FFFFFF; font-size: 15.5px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 14px -4px rgba(15, 82, 186, 0.4); }
+    .primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .login-hint { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: #F8FAFC; border: 1px solid var(--border); font-size: 12px; color: var(--text-sub); line-height: 1.55; }
+    .advanced-toggle { margin-top: 12px; text-align: center; }
+    .link-btn { border: none; background: transparent; color: var(--primary); font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 4px 6px; }
+    .app-shell { max-width: 540px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; padding-bottom: calc(74px + var(--safe-bottom)); }
+    .apk-banner { background: linear-gradient(90deg, #059669, #0D9488); color: #FFFFFF; padding: 10px 14px; display: none; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+    .apk-banner.visible { display: flex; }
+    .apk-dl-btn { background: #FFFFFF; color: #065F46; text-decoration: none; font-weight: 800; font-size: 12.5px; padding: 7px 12px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
+    .remind-banner { background: #FFFBEB; border-bottom: 1px solid #FDE68A; color: #92400E; padding: 9px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+    .topbar { padding: calc(10px + var(--safe-top)) 14px 10px; background: var(--card); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 0; z-index: 30; }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-title-wrap { min-width: 0; }
+    .topbar-title { font-size: 16px; font-weight: 800; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .preset-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--primary); background: var(--primary-light); padding: 1px 8px; border-radius: 999px; font-weight: 700; margin-top: 2px; }
+    .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .icon-pill-btn { border: 1px solid var(--border); background: #F8FAFC; color: var(--text-main); height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+    .main-content { padding: 12px 14px 20px; flex: 1; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .summary-card { background: linear-gradient(135deg, #0F52BA 0%, #0C4A6E 55%, #0D9488 100%); color: #FFFFFF; border-radius: var(--radius-lg); padding: 16px 16px 14px; box-shadow: var(--shadow-md); margin-bottom: 12px; }
+    .summary-label { font-size: 12.5px; opacity: 0.88; font-weight: 500; }
+    .summary-main-val { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.18; margin-top: 3px; word-break: break-all; font-variant-numeric: tabular-nums; }
+    .summary-sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; padding-top: 11px; border-top: 1px solid rgba(255, 255, 255, 0.16); }
+    .summary-sub-grid.single-col { grid-template-columns: 1fr; }
+    .summary-sub-item { background: rgba(255, 255, 255, 0.11); border-radius: 10px; padding: 8px 10px; }
+    .summary-sub-label { font-size: 11.5px; opacity: 0.84; }
+    .summary-sub-val { font-size: 17px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; word-break: break-all; }
+    .summary-toolbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 11px; }
+    .tool-chip { border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(255, 255, 255, 0.14); color: #FFFFFF; height: 36px; border-radius: 9px; font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; padding: 0 4px; white-space: nowrap; }
+    .tool-chip.cta { background: #FBBF24; border-color: #FBBF24; color: #0F172A; }
+    .meta-bar { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 12px; display: grid; grid-template-columns: 138px 1fr; gap: 8px; align-items: center; box-shadow: var(--shadow-sm); }
+    .meta-input { width: 100%; height: 36px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0 9px; font-size: 13.5px; font-weight: 600; color: var(--text-main); background: #F8FAFC; outline: none; }
+    .item-list { display: flex; flex-direction: column; gap: 10px; }
+    .calc-card { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius-lg); padding: 13px 14px; box-shadow: var(--shadow-sm); }
+    .calc-card.has-qty { border-color: rgba(15, 82, 186, 0.42); background: var(--card-active); }
+    .calc-card.neg-qty { border-color: rgba(217, 119, 6, 0.6); background: var(--card-neg); }
+    .calc-card-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .item-info { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .item-avatar { width: 40px; height: 40px; border-radius: 11px; background: var(--primary-light); color: var(--primary); font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .calc-card.has-qty .item-avatar { background: var(--primary); color: #FFFFFF; }
+    .calc-card.neg-qty .item-avatar { background: var(--amber); color: #FFFFFF; }
+    .item-meta { min-width: 0; }
+    .item-name { font-size: 16.5px; font-weight: 700; color: var(--text-main); line-height: 1.25; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .neg-badge { font-size: 10.5px; font-weight: 700; background: #FEF3C7; color: #B45309; padding: 1px 6px; border-radius: 5px; }
+    .item-formula-hint { font-size: 12px; color: var(--text-sub); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .item-unit-tag { color: var(--accent); font-weight: 700; }
+    .item-fixed-tag { color: #B45309; background: #FEF3C7; padding: 1px 6px; border-radius: 5px; font-weight: 700; font-size: 11.5px; }
+    .stepper { display: flex; align-items: center; background: #F1F5F9; border-radius: 11px; padding: 3px; border: 1px solid var(--border); flex-shrink: 0; }
+    .calc-card.has-qty .stepper { background: #FFFFFF; border-color: rgba(15, 82, 186, 0.35); }
+    .step-btn { width: 36px; height: 36px; border: none; background: #FFFFFF; color: var(--text-main); border-radius: 8px; font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .calc-card.has-qty .step-btn { background: var(--primary-light); color: var(--primary); }
+    .calc-card.neg-qty .step-btn { background: var(--amber-light); color: #B45309; }
+    .qty-input { width: 64px; height: 36px; border: none; background: transparent; text-align: center; font-size: 17.5px; font-weight: 800; color: var(--text-main); outline: none; padding: 0 4px; font-variant-numeric: tabular-nums; }
+    .calc-card-results { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--border); }
+    .calc-card-results.single-col { grid-template-columns: 1fr; }
+    .res-box { border-radius: 9px; padding: 7px 10px; background: #F8FAFC; }
+    .res-box.highlight { background: #F0FDFA; }
+    .calc-card.has-qty .res-box.highlight { background: #CCFBF1; }
+    .calc-card.neg-qty .res-box.highlight { background: #FEF3C7; }
+    .res-label { font-size: 11.5px; color: var(--text-sub); display: flex; justify-content: space-between; align-items: center; }
+    .res-val { font-size: 16.5px; font-weight: 700; color: var(--text-muted); margin-top: 2px; font-variant-numeric: tabular-nums; word-break: break-all; }
+    .calc-card.has-qty .res-val { color: var(--text-main); }
+    .calc-card.has-qty .res-box.highlight .res-val { color: #0F766E; font-weight: 800; }
+    .calc-card.neg-qty .res-box.highlight .res-val { color: #B45309; font-weight: 800; }
+    .section-card { background: var(--card); border-radius: var(--radius-lg); border: 1px solid var(--border); padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow-sm); }
+    .section-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+    .section-title { font-size: 15px; font-weight: 800; margin: 0; }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .filter-select { height: 36px; border: 1px solid #CBD5E1; border-radius: 9px; background: #FFFFFF; padding: 0 10px; font-size: 13px; font-weight: 600; color: var(--text-main); outline: none; }
+    .stats-strip { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+    .stat-tile { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 9px 11px; }
+    .stat-tile-label { font-size: 11.5px; color: var(--text-sub); }
+    .stat-tile-val { font-size: 16.5px; font-weight: 800; color: var(--text-main); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .stat-tile-val.accent { color: #0F766E; }
+    .action-strip { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .mini-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .mini-btn { border: 1px solid var(--border); background: #FFFFFF; color: var(--text-main); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+    .mini-btn.primary { background: var(--primary); border-color: var(--primary); color: #FFFFFF; }
+    .mini-btn.success { background: var(--success-light); border-color: #A7F3D0; color: #065F46; }
+    .mini-btn.amber { background: var(--amber-light); border-color: #FDE68A; color: #92400E; }
+    .mini-btn.danger { color: var(--danger); border-color: #FECACA; background: var(--danger-light); }
+    .record-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 13px 14px; margin-bottom: 10px; box-shadow: var(--shadow-sm); }
+    .record-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+    .record-user { font-weight: 800; font-size: 14.5px; color: var(--text-main); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .status-tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+    .status-tag.unsettled { background: #FEF3C7; color: #B45309; }
+    .status-tag.settled { background: #ECFDF5; color: #059669; }
+    .status-tag.exported { background: #EFF6FF; color: #1D4ED8; }
+    .record-time { font-size: 11.5px; color: var(--text-sub); text-align: right; white-space: nowrap; }
+    .record-note { font-size: 12.5px; color: var(--primary); font-weight: 600; margin-bottom: 6px; }
+    .record-lines { font-size: 13px; background: #F8FAFC; border-radius: 9px; padding: 8px 10px; margin: 6px 0 9px; line-height: 1.65; }
+    .record-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--border); flex-wrap: wrap; }
+    .record-highlight { font-size: 16px; font-weight: 800; color: #0F766E; }
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--text-sub); background: var(--card); border-radius: var(--radius-lg); border: 1px solid var(--border); }
+    .chat-list-item { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 9px; display: flex; align-items: center; gap: 12px; cursor: pointer; box-shadow: var(--shadow-sm); }
+    .chat-avatar { width: 44px; height: 44px; border-radius: 13px; background: var(--primary-light); color: var(--primary); font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .chat-avatar.group { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #FFFFFF; }
+    .chat-item-body { flex: 1; min-width: 0; }
+    .chat-item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .chat-item-name { font-weight: 800; font-size: 15px; color: var(--text-main); }
+    .chat-item-time { font-size: 11.5px; color: var(--text-muted); }
+    .chat-item-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 3px; }
+    .chat-item-preview { font-size: 13px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .unread-pill { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--danger); color: #FFFFFF; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .chat-room { display: flex; flex-direction: column; height: calc(100vh - 140px - var(--safe-top) - var(--safe-bottom)); min-height: 420px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+    .chat-room-header { padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: #F8FAFC; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: #F1F5F9; }
+    .msg-row { display: flex; flex-direction: column; max-width: 82%; }
+    .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-row.other { align-self: flex-start; align-items: flex-start; }
+    .msg-meta { font-size: 11px; color: var(--text-sub); margin-bottom: 3px; padding: 0 4px; }
+    .msg-bubble { padding: 9px 12px; border-radius: 14px; font-size: 14.5px; line-height: 1.5; word-break: break-word; white-space: pre-wrap; }
+    .msg-row.mine .msg-bubble { background: var(--primary); color: #FFFFFF; border-bottom-right-radius: 4px; }
+    .msg-row.other .msg-bubble { background: #FFFFFF; color: var(--text-main); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .msg-img { max-width: 220px; max-height: 260px; border-radius: 10px; display: block; cursor: pointer; }
+    .chat-composer { padding: 9px 10px; border-top: 1px solid var(--border); background: #FFFFFF; display: flex; align-items: center; gap: 8px; }
+    .chat-img-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border); background: #F8FAFC; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; flex-shrink: 0; }
+    .chat-input { flex: 1; height: 38px; border: 1px solid #CBD5E1; border-radius: 10px; padding: 0 11px; font-size: 14.5px; outline: none; }
+    .chat-send-btn { height: 38px; padding: 0 14px; border: none; border-radius: 10px; background: var(--primary); color: #FFFFFF; font-size: 13.5px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    .preset-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .preset-pill { border: 1.5px solid var(--border); background: #F8FAFC; color: var(--text-main); padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .preset-pill.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+    .setting-item-row { border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 9px; background: #FAFCFF; }
+    .setting-mode-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 8px; }
+    .mode-seg { display: inline-flex; background: #E2E8F0; padding: 2px; border-radius: 8px; }
+    .mode-seg-btn { border: none; background: transparent; color: var(--text-sub); font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 6px; cursor: pointer; }
+    .mode-seg-btn.active { background: #FFFFFF; color: var(--primary); }
+    .setting-grid { display: grid; grid-template-columns: 1fr 1.1fr 1.1fr; gap: 7px; align-items: end; }
+    .field-group label { display: block; font-size: 11px; color: var(--text-sub); margin-bottom: 3px; font-weight: 700; }
+    .field-input-wrap { position: relative; display: flex; align-items: center; }
+    .field-input-sm { width: 100%; height: 36px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0 8px; font-size: 14px; font-weight: 600; color: var(--text-main); background: #FFFFFF; outline: none; }
+    .field-suffix { position: absolute; right: 7px; font-size: 12px; color: var(--text-sub); font-weight: 700; pointer-events: none; }
+    .setting-item-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--border); font-size: 12px; color: var(--text-sub); }
+    .full-btn { width: 100%; height: 40px; border-radius: 10px; border: 1.5px dashed var(--primary); background: var(--primary-light); color: var(--primary); font-size: 13.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .full-btn.solid { border-style: solid; background: var(--primary); color: #FFFFFF; margin-top: 8px; }
+    .user-card { border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; margin-bottom: 9px; background: #FAFCFF; }
+    .user-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .user-card-stats { font-size: 12px; color: var(--text-sub); margin-bottom: 8px; line-height: 1.55; }
+    .switch-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; gap: 12px; }
+    .toggle-switch { width: 46px; height: 26px; border-radius: 999px; background: #CBD5E1; border: none; position: relative; cursor: pointer; flex-shrink: 0; }
+    .toggle-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF; transition: transform 0.2s; }
+    .toggle-switch.on { background: var(--primary); }
+    .toggle-switch.on::after { transform: translateX(20px); }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); border-top: 1px solid var(--border); padding-bottom: var(--safe-bottom); z-index: 40; }
+    .bottom-nav-inner { max-width: 540px; margin: 0 auto; height: 60px; display: grid; grid-template-columns: repeat(4, 1fr); }
+    .nav-item { border: none; background: transparent; color: var(--text-sub); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; font-weight: 600; cursor: pointer; position: relative; }
+    .nav-item svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .nav-item.active { color: var(--primary); font-weight: 800; }
+    .nav-badge { position: absolute; top: 5px; right: calc(50% - 22px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--danger); color: #FFFFFF; font-size: 10px; font-weight: 800; display: none; align-items: center; justify-content: center; }
+    .nav-badge.show { display: inline-flex; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.54); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: #FFFFFF; width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto; border-radius: 18px; padding: 18px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25); }
+    .modal-title { font-size: 16.5px; font-weight: 800; margin: 0 0 12px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+    .modal-btn { flex: 1; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: #F8FAFC; font-size: 14px; font-weight: 700; color: var(--text-main); cursor: pointer; }
+    .modal-btn.primary { background: var(--primary); border-color: var(--primary); color: #FFFFFF; }
+    .lightbox { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.9); display: none; align-items: center; justify-content: center; z-index: 150; padding: 16px; }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 92vh; border-radius: 10px; }
+    .toast { position: fixed; left: 50%; bottom: calc(76px + var(--safe-bottom)); transform: translateX(-50%) translateY(16px); background: rgba(15, 23, 42, 0.92); color: #FFFFFF; padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 200; max-width: 90vw; text-align: center; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (max-width: 380px) { .meta-bar { grid-template-columns: 1fr; } .summary-main-val { font-size: 27px; } .qty-input { width: 54px; } }
+  
+    .msg-img-wrap { display: flex; flex-direction: column; gap: 5px; }
+    .msg-img-actions { display: flex; gap: 6px; align-items: center; }
+    .msg-img-actions .mini-btn { padding: 3px 8px; font-size: 11.5px; }
+    .msg-select-wrap { display: flex; align-items: flex-start; gap: 8px; }
+    .msg-check { width: 18px; height: 18px; margin-top: 6px; accent-color: var(--danger); flex-shrink: 0; }
+    .chat-select-bar { padding: 8px 12px; border-top: 1px solid #FECACA; background: #FEF2F2; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--danger); font-weight: 700; }
+    .lightbox { flex-direction: column; gap: 14px; }
+    .lightbox-actions { display: flex; gap: 10px; }
+    .lightbox-btn { border: none; border-radius: 999px; padding: 9px 18px; font-size: 13.5px; font-weight: 700; cursor: pointer; background: #FFFFFF; color: #0F172A; }
+    .lightbox-btn.primary { background: var(--primary); color: #FFFFFF; }
+  </style>
+</head>
+<body>
+  <div class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="app-logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div>
+          <h1 class="login-title">计算</h1>
+          <div class="login-sub">团队云端版 v3.0 · 保密算账与协作</div>
+        </div>
+      </div>
+      <div class="form-row"><label for="loginUsername">登录账号</label><input type="text" id="loginUsername" class="field-input" placeholder="管理员默认 admin" autocomplete="username" /></div>
+      <div class="form-row"><label for="loginPassword">登录密码</label><input type="password" id="loginPassword" class="field-input" placeholder="请输入密码" autocomplete="current-password" /></div>
+      <button type="button" class="primary-btn" id="btnLogin">登录</button>
+      <div class="login-hint">初始主账号：<strong>admin</strong>，初始密码：<strong>admin123</strong>。<br/>首次登录后请在「管理设置」中修改密码并创建成员子账号。</div>
+      <div class="advanced-toggle"><button type="button" class="link-btn" id="btnToggleServerCfg">⚙️ 云端服务器配置</button></div>
+      <div id="serverCfgBox" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);">
+        <div class="form-row"><label for="cfgUrlInput">Supabase / MemFire URL</label><input type="text" id="cfgUrlInput" class="field-input" style="height:36px;font-size:12.5px;" placeholder="https://xxxx.supabase.co" /></div>
+        <div class="form-row"><label for="cfgKeyInput">Publishable / Anon Key</label><input type="text" id="cfgKeyInput" class="field-input" style="height:36px;font-size:12.5px;" placeholder="粘贴公开 Publishable / anon Key" /></div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="mini-btn primary" id="btnSaveServerCfg" style="flex:1;justify-content:center;">保存配置</button>
+          <button type="button" class="mini-btn" id="btnResetServerCfg">恢复默认</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell hidden" id="appShell">
+    <div class="apk-banner" id="apkBanner">
+      <div><div style="font-weight:700;">📦 安卓原生安装包已就绪 (v3.0)</div><div style="font-size:11.5px;opacity:0.92;">点击下载并安装到手机即可直接登录使用</div></div>
+      <a class="apk-dl-btn" href="./ratio-calculator.apk" download="计算.apk">下载 .apk</a>
+    </div>
+    <div class="remind-banner hidden" id="remindBanner">
+      <span id="remindText">存在未归档导出的报单记录</span>
+      <button type="button" class="mini-btn amber" id="btnGoExport">去导出</button>
+    </div>
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="app-logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="topbar-title-wrap"><h1 class="topbar-title">计算</h1><div class="preset-badge" id="headerRoleBadge">加载中…</div></div>
+      </div>
+      <div class="topbar-right"><button type="button" class="icon-pill-btn" id="btnGlobalRefresh">↻ 刷新</button></div>
+    </header>
+
+    <main class="main-content">
+      <section class="tab-panel active" id="panel-calc">
+        <div class="summary-card">
+          <div class="summary-label">折算总合计（∑ 各项目折算小计）</div>
+          <div class="summary-main-val" id="grandRatioTotal">0</div>
+          <div class="summary-sub-grid" id="summarySubGrid">
+            <div class="summary-sub-item" id="rawTotalBox"><div class="summary-sub-label">原价总合计（∑ 单价 × 数量）</div><div class="summary-sub-val" id="grandRawTotal">0</div></div>
+            <div class="summary-sub-item"><div class="summary-sub-label">已填净数量（支持负数退货冲减）</div><div class="summary-sub-val" id="grandQtyTotal">0</div></div>
+          </div>
+          <div class="summary-toolbar">
+            <button type="button" class="tool-chip" id="btnClearQty">↺ 归零</button>
+            <button type="button" class="tool-chip" id="btnBatchQty">≡ 同填数</button>
+            <button type="button" class="tool-chip" id="btnCopyResult">📋 复制</button>
+            <button type="button" class="tool-chip cta" id="btnSubmitRecord">☁️ 提交报单</button>
+          </div>
+        </div>
+        <div class="meta-bar">
+          <input type="date" class="meta-input" id="bizDateInput" aria-label="业务日期" />
+          <input type="text" class="meta-input" id="recordNoteInput" placeholder="选填备注（客户 / 手术 / 退货冲减原因…）" />
+        </div>
+        <div class="item-list" id="calcItemList"></div>
+      </section>
+
+      <section class="tab-panel" id="panel-records">
+        <div class="filter-bar">
+          <select class="filter-select hidden" id="filterUserSelect" style="flex:1;min-width:110px;"><option value="">全部成员</option></select>
+          <select class="filter-select" id="filterSettleSelect" style="min-width:100px;"><option value="all">全部状态</option><option value="unsettled">待结算</option><option value="settled">已结算</option></select>
+          <input type="text" class="filter-select" id="filterKeyword" placeholder="搜备注/日期/姓名" style="flex:1.2;min-width:120px;" />
+        </div>
+        <div class="stats-strip" id="recordsStatsStrip"></div>
+        <div class="action-strip hidden" id="adminRecordsActions">
+          <button type="button" class="mini-btn success" id="btnBatchSettle">✅ 全部标为已结算</button>
+          <button type="button" class="mini-btn primary" id="btnExportCsv">📊 导出 Excel (CSV)</button>
+          <button type="button" class="mini-btn danger" id="btnOpenPurge">🗑️ 归档清理</button>
+        </div>
+        <div id="recordsList"></div>
+      </section>
+
+      <section class="tab-panel" id="panel-chat">
+        <div id="chatOverviewView">
+          <div class="section-title-row" style="margin-bottom:10px;">
+            <h2 class="section-title">消息与私聊</h2>
+            <div class="mini-btns"><button type="button" class="mini-btn" id="btnRefreshChat">↻ 刷新</button><button type="button" class="mini-btn danger hidden" id="btnPurgeChat">清理聊天</button></div>
+          </div>
+          <div id="chatOverviewList"></div>
+        </div>
+        <div id="chatRoomView" class="chat-room hidden">
+          <div class="chat-room-header">
+            <div style="display:flex;align-items:center;gap:8px;"><button type="button" class="mini-btn" id="btnChatBack">← 返回</button><strong id="chatRoomTitle" style="font-size:15px;">聊天</strong></div>
+            <div class="mini-btns"><button type="button" class="mini-btn danger hidden" id="btnChatSelectMode">多选删除</button><button type="button" class="mini-btn" id="btnChatRoomRefresh">↻</button></div>
+          </div>
+          <div class="chat-messages" id="chatMessagesBox"></div>
+          <div class="chat-select-bar hidden" id="chatSelectBar">
+            <span>已选 <span id="chatSelectedCount">0</span> 项</span>
+            <div class="mini-btns">
+              <button type="button" class="mini-btn danger" id="btnChatDeleteSelected">🗑️ 永久删除所选</button>
+              <button type="button" class="mini-btn" id="btnChatCancelSelect">取消</button>
+            </div>
+          </div>
+          <div class="chat-composer">
+            <label class="chat-img-btn" title="发送图片">📷<input type="file" id="chatImageInput" accept="image/*" multiple style="display:none;" /></label>
+            <input type="text" class="chat-input" id="chatTextInput" placeholder="输入消息…" />
+            <button type="button" class="chat-send-btn" id="btnChatSend">发送</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="panel-settings">
+        <div class="section-card hidden" id="adminUsersSection">
+          <div class="section-title-row"><h2 class="section-title">👥 子账号与一人一策</h2><button type="button" class="mini-btn primary" id="btnAddUser">+ 新建子账号</button></div>
+          <div style="font-size:12px;color:var(--text-sub);margin-bottom:10px;">可为每个子账号单独设置专属项目、单价与折算比例/固定值；子账号端仅显示单件折算额，看不到原价与比例。</div>
+          <div id="adminUsersList"></div>
+        </div>
+        <div class="section-card hidden" id="adminPresetsSection">
+          <div class="section-title-row"><h2 class="section-title">⚙️ 全局默认模板参数</h2><button type="button" class="mini-btn" id="btnNewPreset">+ 新建模板</button></div>
+          <div class="preset-pills" id="presetPills"></div>
+          <div style="display:flex;gap:8px;margin:10px 0;"><button type="button" class="mini-btn" id="btnRenamePreset">重命名模板</button><button type="button" class="mini-btn danger" id="btnDeletePreset">删除模板</button></div>
+          <div id="settingsItemList"></div>
+          <button type="button" class="full-btn" id="btnAddItem">+ 新增项目</button>
+          <div class="switch-row" style="margin-top:10px;">
+            <div><div style="font-size:14px;font-weight:700;">固定保留两位小数（.00）</div><div style="font-size:12px;color:var(--text-sub);">关闭时自动去掉末尾多余的 0</div></div>
+            <button type="button" class="toggle-switch" id="toggleFixed2"></button>
+          </div>
+          <button type="button" class="full-btn solid" id="btnSaveCloudConfig">☁️ 保存模板与显示设置到云端</button>
+        </div>
+        <div class="section-card hidden" id="adminPolicySection">
+          <div class="section-title-row"><h2 class="section-title">🧹 自动清理与导出提醒</h2></div>
+          <div class="setting-grid" style="grid-template-columns:1fr 1fr;">
+            <div class="field-group"><label>已结算/聊天自动保留天数（0=不自动删）</label><input type="number" min="0" class="field-input-sm" id="autoPurgeDaysInput" /></div>
+            <div class="field-group"><label>未导出提醒阈值（天）</label><input type="number" min="0" class="field-input-sm" id="remindDaysInput" /></div>
+          </div>
+          <button type="button" class="full-btn solid" id="btnSavePolicy">保存策略</button>
+        </div>
+        <div class="section-card">
+          <div class="section-title-row"><h2 class="section-title">🔐 账号与安全</h2></div>
+          <div id="accountInfoBox" style="font-size:13.5px;color:var(--text-sub);margin-bottom:12px;line-height:1.7;"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" class="mini-btn primary" id="btnOpenChangePw" style="height:38px;justify-content:center;">🔑 修改密码</button>
+            <button type="button" class="mini-btn danger" id="btnLogout" style="height:38px;justify-content:center;">🚪 退出登录</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <div class="bottom-nav-inner">
+        <button type="button" class="nav-item active" data-tab="calc"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="10" y2="11"/><line x1="14" y1="11" x2="16" y2="11"/><line x1="8" y1="16" x2="10" y2="16"/><line x1="14" y1="16" x2="16" y2="16"/></svg><span>计算报单</span></button>
+        <button type="button" class="nav-item" data-tab="records"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg><span>报单记录</span></button>
+        <button type="button" class="nav-item" data-tab="chat"><span class="nav-badge" id="chatNavBadge"></span><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>团队聊天</span></button>
+        <button type="button" class="nav-item" data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span id="settingsNavLabel">管理设置</span></button>
+      </div>
+    </nav>
+  </div>
+
+  <div class="modal-backdrop" id="inputModal"><div class="modal-box"><h3 class="modal-title" id="inputModalTitle">输入</h3><div id="inputModalDesc" style="font-size:13px;color:var(--text-sub);margin-bottom:8px;"></div><input type="text" class="field-input" id="inputModalField" /><div class="modal-actions"><button type="button" class="modal-btn" id="inputModalCancel">取消</button><button type="button" class="modal-btn primary" id="inputModalConfirm">确定</button></div></div></div>
+  <div class="modal-backdrop" id="pwModal"><div class="modal-box"><h3 class="modal-title">🔑 修改登录密码</h3><div class="form-row"><label>原密码</label><input type="password" class="field-input" id="oldPwInput" /></div><div class="form-row"><label>新密码（至少 4 位）</label><input type="password" class="field-input" id="newPwInput" /></div><div class="form-row"><label>确认新密码</label><input type="password" class="field-input" id="newPwConfirmInput" /></div><div class="modal-actions"><button type="button" class="modal-btn" id="pwModalCancel">取消</button><button type="button" class="modal-btn primary" id="pwModalConfirm">确认修改</button></div></div></div>
+  <div class="modal-backdrop" id="userModal"><div class="modal-box"><h3 class="modal-title" id="userModalTitle">新建子账号</h3><div class="setting-grid" style="grid-template-columns:1fr 1fr;margin-bottom:10px;"><div class="field-group"><label>登录账号</label><input type="text" class="field-input-sm" id="uUsername" placeholder="如 zhangsan" /></div><div class="field-group"><label>显示姓名</label><input type="text" class="field-input-sm" id="uDisplayName" placeholder="如 张三" /></div></div><div class="setting-grid" style="grid-template-columns:1fr auto;margin-bottom:12px;"><div class="field-group"><label id="uPasswordLabel">初始密码（至少 4 位）</label><input type="password" class="field-input-sm" id="uPassword" placeholder="输入密码" /></div><div class="field-group" style="text-align:center;"><label>启用状态</label><button type="button" class="toggle-switch on" id="uActiveToggle"></button></div></div><div id="userCustomItemsWrap"><div class="section-title-row" style="margin-bottom:8px;"><strong style="font-size:13.5px;">🎯 专属项目与单价/比例（一人一策）</strong><button type="button" class="mini-btn" id="btnCopyFromPreset">从默认模板复制</button></div><div id="userCustomItemsList"></div><button type="button" class="full-btn" id="btnAddUserCustomItem">+ 添加专属项目</button></div><div class="modal-actions"><button type="button" class="modal-btn" id="userModalCancel">取消</button><button type="button" class="modal-btn primary" id="userModalConfirm">保存账号</button></div></div></div>
+  <div class="modal-backdrop" id="purgeModal"><div class="modal-box"><h3 class="modal-title">🗑️ 清理云端报单记录</h3><div style="font-size:12.5px;color:var(--text-sub);margin-bottom:12px;">建议清理前先导出 CSV 留档。请选择清理范围：</div><div style="display:flex;flex-direction:column;gap:8px;"><button type="button" class="mini-btn amber" data-purge-mode="settled" style="height:40px;justify-content:center;">仅清理【已结算】的报单</button><button type="button" class="mini-btn amber" data-purge-mode="exported" style="height:40px;justify-content:center;">仅清理【已导出】的报单</button><button type="button" class="mini-btn amber" data-purge-mode="older_than" style="height:40px;justify-content:center;">清理 7 天前且【已结算】的报单</button><button type="button" class="mini-btn danger" data-purge-mode="all" style="height:40px;justify-content:center;">⚠️ 清空全部报单记录（不可恢复）</button></div><div class="modal-actions"><button type="button" class="modal-btn" id="purgeModalCancel">关闭</button></div></div></div>
+  <div class="lightbox" id="lightbox">
+    <img id="lightboxImg" src="" alt="预览图片" />
+    <div class="lightbox-actions">
+      <button type="button" class="lightbox-btn primary" id="btnLightboxSave">⬇️ 保存图片到本地</button>
+      <button type="button" class="lightbox-btn" id="btnLightboxClose">关闭</button>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DEFAULT_CLOUD = {
+        url: '__SUPABASE_URL__',
+        key: '__SUPABASE_PUBLIC_KEY__'
+      };
+      if (DEFAULT_CLOUD.url === '__SUPABASE_' + 'URL__') DEFAULT_CLOUD.url = '';
+      if (DEFAULT_CLOUD.key === '__SUPABASE_PUBLIC_' + 'KEY__') DEFAULT_CLOUD.key = '';
+
+      const KEY_CLOUD = 'rc_v3_cloud_cfg';
+      const KEY_TOKEN = 'rc_v3_session_token';
+      const KEY_QTY = 'rc_v3_draft_qty';
+
+      function getCloudCfg() {
+        try {
+          const raw = localStorage.getItem(KEY_CLOUD);
+          if (raw) { const p = JSON.parse(raw); if (p && p.url && p.key) return p; }
+        } catch (_) {}
+        return { ...DEFAULT_CLOUD };
+      }
+
+      function saveCloudCfg(url, key) {
+        localStorage.setItem(KEY_CLOUD, JSON.stringify({
+          url: String(url || '').trim().replace(/\/+$/, ''),
+          key: String(key || '').trim()
+        }));
+      }
+
+      function getToken() { return localStorage.getItem(KEY_TOKEN) || ''; }
+      function setToken(t) { if (t) localStorage.setItem(KEY_TOKEN, t); else localStorage.removeItem(KEY_TOKEN); }
+
+      function parseDecimal(val) {
+        const str = String(val ?? '').trim().replace(/,/g, '');
+        if (!str || str === '-' || str === '.' || str === '-.') return { sign: 1n, digits: 0n, scale: 0 };
+        const match = str.match(/^([+-])?(\d*)(?:\.(\d*))?$/);
+        if (!match) return { sign: 1n, digits: 0n, scale: 0 };
+        const sign = match[1] === '-' ? -1n : 1n;
+        const intPart = match[2] || '0', fracPart = match[3] || '';
+        const digits = BigInt((intPart + fracPart).replace(/^0+(?=\d)/, '') || '0');
+        return { sign: digits === 0n ? 1n : sign, digits, scale: fracPart.length };
+      }
+      function mulDec(a, b) {
+        const pa = typeof a === 'object' ? a : parseDecimal(a), pb = typeof b === 'object' ? b : parseDecimal(b);
+        const digits = pa.digits * pb.digits;
+        return { sign: digits === 0n ? 1n : pa.sign * pb.sign, digits, scale: pa.scale + pb.scale };
+      }
+      function divPow10(a, k) { const pa = typeof a === 'object' ? a : parseDecimal(a); return { sign: pa.sign, digits: pa.digits, scale: pa.scale + k }; }
+      function addDec(a, b) {
+        const pa = typeof a === 'object' ? a : parseDecimal(a), pb = typeof b === 'object' ? b : parseDecimal(b);
+        const maxScale = Math.max(pa.scale, pb.scale);
+        const sum = pa.sign * pa.digits * (10n ** BigInt(maxScale - pa.scale)) + pb.sign * pb.digits * (10n ** BigInt(maxScale - pb.scale));
+        return sum === 0n ? { sign: 1n, digits: 0n, scale: 0 } : { sign: sum < 0n ? -1n : 1n, digits: sum < 0n ? -sum : sum, scale: maxScale };
+      }
+      function decToString(dec, fixed2 = false, useGrouping = true) {
+        const p = typeof dec === 'object' ? dec : parseDecimal(dec);
+        const targetScale = fixed2 ? 2 : 6;
+        let digits = p.digits, scale = p.scale;
+        if (scale > targetScale) { const f = 10n ** BigInt(scale - targetScale); digits = (digits + f / 2n) / f; scale = targetScale; }
+        else if (fixed2 && scale < 2) { digits = digits * (10n ** BigInt(2 - scale)); scale = 2; }
+        const raw = digits.toString().padStart(scale + 1, '0');
+        let intStr = scale > 0 ? raw.slice(0, raw.length - scale) : raw;
+        let fracStr = scale > 0 ? raw.slice(raw.length - scale) : '';
+        if (!fixed2 && fracStr) fracStr = fracStr.replace(/0+$/, '');
+        if (useGrouping) intStr = intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        const signPrefix = p.sign < 0n && (intStr !== '0' || fracStr !== '') ? '-' : '';
+        return fracStr ? `${signPrefix}${intStr}.${fracStr}` : `${signPrefix}${intStr}`;
+      }
+      function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+      function haptic() { if (navigator.vibrate) { try { navigator.vibrate(8); } catch (_) {} } }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg; el.classList.add('show');
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      async function rpc(fnName, params = {}) {
+        const cfg = getCloudCfg();
+        if (!cfg.url || !cfg.key) throw new Error('请先在下方「云端服务器配置」填入 URL 和公开 Key');
+        const headers = { 'Content-Type': 'application/json', 'apikey': cfg.key };
+        if (cfg.key.startsWith('eyJ')) headers['Authorization'] = 'Bearer ' + cfg.key;
+        const res = await fetch(`${cfg.url}/rest/v1/rpc/${fnName}`, { method: 'POST', headers, body: JSON.stringify(params) });
+        let data = null;
+        try { data = await res.json(); } catch (_) {}
+        if (!res.ok) {
+          const msg = (data && (data.message || data.error_description || data.hint)) || `请求失败 (${res.status})`;
+          if (msg.includes('未登录') || msg.includes('已失效') || msg.includes('已停用')) handleSessionExpired(msg);
+          throw new Error(msg);
+        }
+        return data;
+      }
+
+      const app = {
+        user: null, fixed2: false, todayStr: new Date().toISOString().slice(0, 10),
+        presets: [], activePresetId: 'preset_default', autoPurgeDays: 30, remindDays: 3, retentionStats: null,
+        users: [], subPresetName: '', subItems: [], quantities: {}, records: [],
+        chatOverview: null, activePeerKey: null, activePeerTitle: '', chatMessages: [], chatSelectMode: false, selectedMsgIds: new Set(), activeTab: 'calc', pollTimer: null
+      };
+
+      function loadDraftQty() { try { app.quantities = JSON.parse(localStorage.getItem(KEY_QTY) || '{}') || {}; } catch (_) { app.quantities = {}; } }
+      function saveDraftQty() { try { localStorage.setItem(KEY_QTY, JSON.stringify(app.quantities)); } catch (_) {} }
+      function isAdmin() { return app.user && app.user.role === 'admin'; }
+      function getActivePreset() { return app.presets.find((p) => p.id === app.activePresetId) || app.presets[0] || { id: 'preset_default', name: '默认模板', items: [] }; }
+      function getUnitConvertDec(item) {
+        if (!isAdmin()) return parseDecimal(item.unitConvert || '0');
+        return item.mode === 'fixed' ? parseDecimal(item.fixedVal) : divPow10(mulDec(item.price, item.ratio), 2);
+      }
+
+      function showLoginScreen() {
+        stopPolling();
+        document.getElementById('appShell').classList.add('hidden');
+        document.getElementById('loginScreen').classList.remove('hidden');
+        const cfg = getCloudCfg();
+        document.getElementById('cfgUrlInput').value = cfg.url;
+        document.getElementById('cfgKeyInput').value = cfg.key;
+        if (!cfg.url || !cfg.key) document.getElementById('serverCfgBox').classList.remove('hidden');
+      }
+
+      function handleSessionExpired(msg) { setToken(''); app.user = null; showLoginScreen(); showToast(msg || '登录已过期，请重新登录'); }
+
+      async function bootstrapApp(silent = false) {
+        const token = getToken();
+        if (!token) { showLoginScreen(); return; }
+        try {
+          const data = await rpc('rc_get_bootstrap', { p_token: token });
+          app.user = data.user; app.fixed2 = Boolean(data.fixed2); app.todayStr = data.todayStr || new Date().toISOString().slice(0, 10);
+          if (isAdmin()) {
+            app.presets = Array.isArray(data.presets) ? data.presets : [];
+            app.activePresetId = data.activePresetId || (app.presets[0] && app.presets[0].id) || 'preset_default';
+            app.autoPurgeDays = Number(data.autoPurgeDays ?? 30);
+            app.remindDays = Number(data.remindDays ?? 3);
+            app.retentionStats = data.retentionStats || null;
+          } else {
+            app.subPresetName = data.presetName || '专属方案';
+            app.subItems = Array.isArray(data.items) ? data.items : [];
+          }
+          document.getElementById('loginScreen').classList.add('hidden');
+          document.getElementById('appShell').classList.remove('hidden');
+          const dateInput = document.getElementById('bizDateInput');
+          if (!dateInput.value) dateInput.value = app.todayStr;
+          applyRoleUI(); renderCalc(true); renderSettings();
+          const tasks = [loadRecords(true), loadChatOverview(true)];
+          if (isAdmin()) tasks.push(loadAdminUsers(true));
+          await Promise.allSettled(tasks);
+          startPolling();
+          if (!silent) showToast(`欢迎回来，${app.user.displayName}`);
+        } catch (err) {
+          if (!silent) showToast(err.message || '加载失败');
+          if (!app.user) showLoginScreen();
+        }
+      }
+
+      function applyRoleUI() {
+        const admin = isAdmin();
+        document.getElementById('headerRoleBadge').textContent = admin ? `主账号 · ${app.user.displayName}` : `${app.subPresetName}`;
+        document.getElementById('settingsNavLabel').textContent = admin ? '管理设置' : '我的设置';
+        document.getElementById('rawTotalBox').classList.toggle('hidden', !admin);
+        document.getElementById('summarySubGrid').classList.toggle('single-col', !admin);
+        document.getElementById('filterUserSelect').classList.toggle('hidden', !admin);
+        document.getElementById('adminRecordsActions').classList.toggle('hidden', !admin);
+        document.getElementById('btnPurgeChat').classList.toggle('hidden', !admin);
+        document.getElementById('btnChatSelectMode').classList.toggle('hidden', !admin);
+        document.getElementById('adminUsersSection').classList.toggle('hidden', !admin);
+        document.getElementById('adminPresetsSection').classList.toggle('hidden', !admin);
+        document.getElementById('adminPolicySection').classList.toggle('hidden', !admin);
+        const rb = document.getElementById('remindBanner');
+        if (admin && app.retentionStats && app.retentionStats.unexportedCount > 0 && (app.remindDays === 0 || app.retentionStats.oldestDays >= app.remindDays)) {
+          document.getElementById('remindText').textContent = `有 ${app.retentionStats.unexportedCount} 条报单尚未归档导出（待结算 ${app.retentionStats.unsettledCount} 条）`;
+          rb.classList.remove('hidden');
+        } else { rb.classList.add('hidden'); }
+        document.getElementById('accountInfoBox').innerHTML = `<div>当前姓名：<strong>${escapeHtml(app.user.displayName)}</strong></div><div>登录账号：<strong>${escapeHtml(app.user.username)}</strong></div><div>账号权限：<strong>${admin ? '主管理员（全权限）' : '成员子账号（保密折算）'}</strong></div>`;
+      }
+
+      function startPolling() {
+        stopPolling();
+        app.pollTimer = setInterval(() => {
+          if (document.visibilityState !== 'visible' || !getToken()) return;
+          if (app.activeTab === 'chat' && app.activePeerKey) loadChatHistory(app.activePeerKey, true);
+          else loadChatOverview(true);
+        }, 6000);
+      }
+      function stopPolling() { if (app.pollTimer) { clearInterval(app.pollTimer); app.pollTimer = null; } }
+
+      function computeCalc() {
+        const admin = isAdmin(), items = admin ? getActivePreset().items : app.subItems;
+        let totalRaw = { sign: 1n, digits: 0n, scale: 0 }, totalRatio = { sign: 1n, digits: 0n, scale: 0 }, totalQty = { sign: 1n, digits: 0n, scale: 0 };
+        const rows = items.map((item) => {
+          const qtyStr = app.quantities[item.id] ?? '', qtyDec = parseDecimal(qtyStr);
+          const hasQty = qtyDec.digits > 0n, isNeg = hasQty && qtyDec.sign < 0n;
+          let rawSubDec = { sign: 1n, digits: 0n, scale: 0 };
+          const unitRatioDec = getUnitConvertDec(item);
+          let ratioSubDec;
+          if (admin) {
+            rawSubDec = mulDec(parseDecimal(item.price), qtyDec);
+            ratioSubDec = item.mode === 'fixed' ? mulDec(unitRatioDec, qtyDec) : divPow10(mulDec(rawSubDec, parseDecimal(item.ratio)), 2);
+            totalRaw = addDec(totalRaw, rawSubDec);
+          } else { ratioSubDec = mulDec(unitRatioDec, qtyDec); }
+          totalRatio = addDec(totalRatio, ratioSubDec); totalQty = addDec(totalQty, qtyDec);
+          return { item, qtyStr, qtyDec, hasQty, isNeg, unitRatioDec, rawSubDec, ratioSubDec };
+        });
+        return { rows, totalRaw, totalRatio, totalQty };
+      }
+
+      function renderCalc(recreateDom = true) {
+        const admin = isAdmin(), f2 = app.fixed2, { rows, totalRaw, totalRatio, totalQty } = computeCalc();
+        document.getElementById('grandRatioTotal').textContent = decToString(totalRatio, f2, true);
+        if (admin) document.getElementById('grandRawTotal').textContent = decToString(totalRaw, f2, true);
+        document.getElementById('grandQtyTotal').textContent = decToString(totalQty, false, true);
+        const listEl = document.getElementById('calcItemList');
+        if (!recreateDom && listEl.children.length === rows.length) {
+          rows.forEach((r, idx) => {
+            const card = listEl.children[idx];
+            card.classList.toggle('has-qty', r.hasQty && !r.isNeg); card.classList.toggle('neg-qty', r.isNeg);
+            const negTag = card.querySelector('[data-role="neg-badge"]'); if (negTag) negTag.classList.toggle('hidden', !r.isNeg);
+            const rawEl = card.querySelector('[data-role="raw-sub"]'); if (rawEl) rawEl.textContent = decToString(r.rawSubDec, f2, true);
+            card.querySelector('[data-role="ratio-sub"]').textContent = decToString(r.ratioSubDec, f2, true);
+          });
+          return;
+        }
+        listEl.innerHTML = rows.map((r) => {
+          const badgeChar = Array.from(String(r.item.name || '项').trim())[0] || '项';
+          const unitFmt = decToString(r.unitRatioDec, f2, true), ratioSubFmt = decToString(r.ratioSubDec, f2, true);
+          let hintHtml = '', resultsHtml = '';
+          if (admin) {
+            const priceFmt = decToString(r.item.price, false, true), ratioFmt = decToString(r.item.ratio, false, false), isFixed = r.item.mode === 'fixed';
+            hintHtml = isFixed ? `单价 ${priceFmt} · <span class="item-fixed-tag">固定 ${unitFmt}/件</span>` : `单价 ${priceFmt} · 比例 ${ratioFmt}% <span class="item-unit-tag">(${unitFmt}/件)</span>`;
+            resultsHtml = `<div class="calc-card-results"><div class="res-box"><div class="res-label"><span>原价小计</span><span>单价×数量</span></div><div class="res-val" data-role="raw-sub">${decToString(r.rawSubDec, f2, true)}</div></div><div class="res-box highlight"><div class="res-label"><span>${isFixed ? '固定折算' : '比例折算'}</span><span>${isFixed ? unitFmt + '×数量' : '×' + ratioFmt + '%'}</span></div><div class="res-val" data-role="ratio-sub">${ratioSubFmt}</div></div></div>`;
+          } else {
+            hintHtml = `单件折算 <span class="item-unit-tag">${unitFmt}/件</span>`;
+            resultsHtml = `<div class="calc-card-results single-col"><div class="res-box highlight"><div class="res-label"><span>折算小计</span><span>${unitFmt} × 数量</span></div><div class="res-val" data-role="ratio-sub">${ratioSubFmt}</div></div></div>`;
+          }
+          return `<div class="calc-card ${r.hasQty && !r.isNeg ? 'has-qty' : ''} ${r.isNeg ? 'neg-qty' : ''}" data-item-id="${escapeHtml(r.item.id)}"><div class="calc-card-header"><div class="item-info"><div class="item-avatar">${escapeHtml(badgeChar)}</div><div class="item-meta"><div class="item-name"><span>${escapeHtml(r.item.name)}</span><span class="neg-badge ${r.isNeg ? '' : 'hidden'}" data-role="neg-badge">退货冲减</span></div><div class="item-formula-hint">${hintHtml}</div></div></div><div class="stepper"><button type="button" class="step-btn" data-action="dec">−</button><input type="text" inputmode="text" class="qty-input" placeholder="0" value="${escapeHtml(r.qtyStr)}" /><button type="button" class="step-btn" data-action="inc">+</button></div></div>${resultsHtml}</div>`;
+        }).join('');
+      }
+
+      function cleanSignedNumber(raw) {
+        let s = String(raw || '').replace(/[^\d.-]/g, '');
+        const neg = s.startsWith('-'); s = s.replace(/-/g, '');
+        const parts = s.split('.'); if (parts.length > 2) s = parts[0] + '.' + parts.slice(1).join('');
+        return (neg ? '-' : '') + s;
+      }
+
+      async function loadRecords(silent = false) {
+        try {
+          const filterUid = isAdmin() ? (document.getElementById('filterUserSelect').value || null) : null;
+          const list = await rpc('rc_list_records', { p_token: getToken(), p_filter_user_id: filterUid });
+          app.records = Array.isArray(list) ? list : []; renderRecords();
+        } catch (err) { if (!silent) showToast(err.message || '拉取报单失败'); }
+      }
+
+      function getFilteredRecords() {
+        const settleFilter = document.getElementById('filterSettleSelect').value, kw = document.getElementById('filterKeyword').value.trim().toLowerCase();
+        return app.records.filter((r) => {
+          if (settleFilter === 'unsettled' && r.isSettled) return false;
+          if (settleFilter === 'settled' && !r.isSettled) return false;
+          if (kw && !`${r.submitterName || ''} ${r.bizDate || ''} ${r.note || ''} ${r.time || ''}`.toLowerCase().includes(kw)) return false;
+          return true;
+        });
+      }
+
+      function renderRecords() {
+        const admin = isAdmin(), f2 = app.fixed2, list = getFilteredRecords();
+        let sumRaw = { sign: 1n, digits: 0n, scale: 0 }, sumRatio = { sign: 1n, digits: 0n, scale: 0 }, unsettledCnt = 0;
+        list.forEach((r) => { if (!r.isSettled) unsettledCnt++; if (admin && r.totalRaw != null) sumRaw = addDec(sumRaw, parseDecimal(r.totalRaw)); sumRatio = addDec(sumRatio, parseDecimal(r.totalRatio)); });
+        document.getElementById('recordsStatsStrip').innerHTML = admin
+          ? `<div class="stat-tile"><div class="stat-tile-label">当前筛选报单（待结算 ${unsettledCnt}）</div><div class="stat-tile-val">${list.length} 条</div></div><div class="stat-tile"><div class="stat-tile-label">筛选折算合计</div><div class="stat-tile-val accent">${decToString(sumRatio, f2, true)}</div></div><div class="stat-tile" style="grid-column:span 2;"><div class="stat-tile-label">筛选原价总合计（仅管理员可见）</div><div class="stat-tile-val">${decToString(sumRaw, f2, true)}</div></div>`
+          : `<div class="stat-tile"><div class="stat-tile-label">我的报单（待结算 ${unsettledCnt}）</div><div class="stat-tile-val">${list.length} 条</div></div><div class="stat-tile"><div class="stat-tile-label">筛选折算合计</div><div class="stat-tile-val accent">${decToString(sumRatio, f2, true)}</div></div>`;
+        const box = document.getElementById('recordsList');
+        if (list.length === 0) { box.innerHTML = `<div class="empty-state"><div style="font-size:28px;margin-bottom:6px;">📒</div><div style="font-weight:700;">暂无符合条件的报单记录</div></div>`; return; }
+        box.innerHTML = list.map((rec) => {
+          const linesHtml = (rec.lines || []).map((l) => {
+            const negMark = String(l.qty).startsWith('-') ? ' <span class="neg-badge">冲减</span>' : '';
+            return admin ? `${escapeHtml(l.name)} × <strong>${escapeHtml(l.qty)}</strong>${negMark}（原价 ${decToString(l.rawSub, f2, true)} / 折算 <strong>${decToString(l.ratioSub, f2, true)}</strong>）` : `${escapeHtml(l.name)} × <strong>${escapeHtml(l.qty)}</strong>${negMark}（折算 <strong>${decToString(l.ratioSub, f2, true)}</strong>）`;
+          }).join('<br/>');
+          return `<div class="record-card" data-rec-id="${escapeHtml(rec.id)}"><div class="record-head"><div class="record-user"><span>${escapeHtml(rec.submitterName)}</span>${rec.isSettled ? '<span class="status-tag settled">已结算</span>' : '<span class="status-tag unsettled">待结算</span>'}${admin && rec.isExported ? '<span class="status-tag exported">已导出</span>' : ''}</div><div class="record-time"><div style="font-weight:700;color:var(--text-main);">业务日 ${escapeHtml(rec.bizDate || '')}</div><div>提交 ${escapeHtml(rec.time || '')}</div></div></div>${rec.note ? `<div class="record-note">📝 ${escapeHtml(rec.note)}</div>` : ''}<div class="record-lines">${linesHtml}</div><div class="record-footer"><div>${admin ? `<div style="font-size:12px;color:var(--text-sub);">原价合计：${decToString(rec.totalRaw, f2, true)}</div>` : ''}<div>折算合计：<span class="record-highlight">${decToString(rec.totalRatio, f2, true)}</span></div></div><div class="mini-btns">${admin ? `<button type="button" class="mini-btn ${rec.isSettled ? 'amber' : 'success'}" data-rec-settle="${rec.isSettled ? '0' : '1'}">${rec.isSettled ? '撤销结算' : '标为已结算'}</button>` : ''}<button type="button" class="mini-btn" data-rec-copy="1">复制</button>${admin ? '<button type="button" class="mini-btn danger" data-rec-del="1">删除</button>' : ''}</div></div></div>`;
+        }).join('');
+      }
+
+      async function loadChatOverview(silent = false) {
+        try {
+          const ov = await rpc('rc_chat_overview', { p_token: getToken() });
+          app.chatOverview = ov;
+          const badge = document.getElementById('chatNavBadge'), total = Number(ov && ov.totalUnread) || 0;
+          badge.textContent = total > 99 ? '99+' : String(total); badge.classList.toggle('show', total > 0);
+          renderChatOverview();
+        } catch (err) { if (!silent) showToast(err.message || '加载消息失败'); }
+      }
+
+      function renderChatOverview() {
+        const ov = app.chatOverview, el = document.getElementById('chatOverviewList');
+        if (!ov) { el.innerHTML = ''; return; }
+        const g = ov.group;
+        let html = `<div class="chat-list-item" data-peer-key="group" data-peer-title="${escapeHtml(g.displayName)}"><div class="chat-avatar group">群</div><div class="chat-item-body"><div class="chat-item-top"><span class="chat-item-name">${escapeHtml(g.displayName)}</span><span class="chat-item-time">${escapeHtml(g.lastTime || '')}</span></div><div class="chat-item-bottom"><span class="chat-item-preview">${escapeHtml(g.lastPreview || '')}</span>${g.unread > 0 ? `<span class="unread-pill">${g.unread}</span>` : ''}</div></div></div>`;
+        const peers = ov.peers || [];
+        if (peers.length > 0) {
+          html += `<div style="font-size:12px;font-weight:700;color:var(--text-sub);margin:12px 2px 7px;">一对一私聊</div>` + peers.map((p) => `<div class="chat-list-item" data-peer-key="${escapeHtml(p.peerKey)}" data-peer-title="${escapeHtml(p.displayName)}"><div class="chat-avatar">${escapeHtml(Array.from(String(p.displayName || '友'))[0])}</div><div class="chat-item-body"><div class="chat-item-top"><span class="chat-item-name">${escapeHtml(p.displayName)} ${p.role === 'admin' ? '<span class="status-tag exported">主账号</span>' : ''}</span><span class="chat-item-time">${escapeHtml(p.lastTime || '')}</span></div><div class="chat-item-bottom"><span class="chat-item-preview">${escapeHtml(p.lastPreview || '')}</span>${p.unread > 0 ? `<span class="unread-pill">${p.unread}</span>` : ''}</div></div></div>`).join('');
+        }
+        el.innerHTML = html;
+      }
+
+      async function openChatRoom(peerKey, title) {
+        app.activePeerKey = peerKey; app.activePeerTitle = title;
+        document.getElementById('chatRoomTitle').textContent = title;
+        document.getElementById('chatOverviewView').classList.add('hidden');
+        document.getElementById('chatRoomView').classList.remove('hidden');
+        await loadChatHistory(peerKey, false); loadChatOverview(true);
+      }
+
+      function saveChatImage(dataUrl) {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const fname = `计算_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.jpg`;
+        try {
+          if (window.AndroidBridge && typeof window.AndroidBridge.saveImage === 'function') {
+            const ok = window.AndroidBridge.saveImage(dataUrl, fname);
+            showToast(ok ? '已保存图片到手机相册（Pictures/计算）' : '保存图片失败，请检查存储权限');
+            return;
+          }
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = fname;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast('已触发图片保存到本地');
+        } catch (err) {
+          showToast('保存图片失败');
+        }
+      }
+
+      function updateSelectBarUI() {
+        document.getElementById('chatSelectBar').classList.toggle('hidden', !app.chatSelectMode);
+        document.getElementById('chatSelectedCount').textContent = String(app.selectedMsgIds.size);
+        document.getElementById('btnChatSelectMode').textContent = app.chatSelectMode ? '退出多选' : '多选删除';
+      }
+
+      function renderChatMessages(scrollBottom = false) {
+        const box = document.getElementById('chatMessagesBox');
+        const admin = isAdmin();
+        if (app.chatMessages.length === 0) {
+          box.innerHTML = `<div style="text-align:center;color:var(--text-muted);font-size:13px;margin:auto;">暂无消息，发一条文字或图片开始沟通吧</div>`;
+          return;
+        }
+        box.innerHTML = app.chatMessages.map((m) => {
+          const checked = app.selectedMsgIds.has(m.id);
+          const checkHtml = (admin && app.chatSelectMode)
+            ? `<input type="checkbox" class="msg-check" data-msg-check="1" ${checked ? 'checked' : ''} />`
+            : '';
+          let contentHtml = '';
+          if (m.msgType === 'image') {
+            contentHtml = `
+              <div class="msg-img-wrap">
+                <img class="msg-img" src="${escapeHtml(m.content)}" alt="图片" data-preview-img="1" />
+                <div class="msg-img-actions">
+                  <button type="button" class="mini-btn" data-save-img="1">⬇️ 保存</button>
+                  ${(admin && !app.chatSelectMode) ? '<button type="button" class="mini-btn danger" data-del-msg="1">🗑️ 删除</button>' : ''}
+                </div>
+              </div>`;
+          } else {
+            contentHtml = `<div class="msg-bubble">${escapeHtml(m.content)}</div>`;
+          }
+          return `
+            <div class="msg-row ${m.isMine ? 'mine' : 'other'}" data-msg-id="${escapeHtml(m.id)}">
+              <div class="msg-meta">${m.isMine ? '' : escapeHtml(m.senderName) + ' · '}${escapeHtml(m.time)}</div>
+              <div class="msg-select-wrap">${checkHtml}${contentHtml}</div>
+            </div>`;
+        }).join('');
+        if (scrollBottom) box.scrollTop = box.scrollHeight;
+      }
+
+      async function loadChatHistory(peerKey, silent = false) {
+        try {
+          const msgs = await rpc('rc_chat_history', { p_token: getToken(), p_peer_key: peerKey, p_limit: 80 });
+          const box = document.getElementById('chatMessagesBox');
+          const wasAtBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 80;
+          const prevLen = app.chatMessages.length;
+          app.chatMessages = Array.isArray(msgs) ? msgs : [];
+          renderChatMessages(!silent || wasAtBottom || app.chatMessages.length !== prevLen);
+        } catch (err) { if (!silent) showToast(err.message || '加载聊天记录失败'); }
+      }
+
+      function compressImageFile(file, maxDim = 1280, quality = 0.78) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader(); reader.onerror = () => reject(new Error('读取图片失败'));
+          reader.onload = () => {
+            const img = new Image(); img.onerror = () => reject(new Error('解析图片失败'));
+            img.onload = () => {
+              let w = img.width, h = img.height;
+              if (w > maxDim || h > maxDim) { if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; } else { w = Math.round(w * maxDim / h); h = maxDim; } }
+              const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+              let out = c.toDataURL('image/jpeg', quality); if (out.length > 1600000) out = c.toDataURL('image/jpeg', 0.55);
+              resolve(out);
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function loadAdminUsers(silent = false) {
+        if (!isAdmin()) return;
+        try {
+          const list = await rpc('rc_admin_list_users', { p_token: getToken() });
+          app.users = Array.isArray(list) ? list : []; renderAdminUsers();
+          const sel = document.getElementById('filterUserSelect'), curVal = sel.value;
+          sel.innerHTML = `<option value="">全部成员</option>` + app.users.map((u) => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.displayName)} (${escapeHtml(u.username)})</option>`).join('');
+          sel.value = curVal;
+        } catch (err) { if (!silent) showToast(err.message || '加载成员列表失败'); }
+      }
+
+      function renderAdminUsers() {
+        const el = document.getElementById('adminUsersList'), f2 = app.fixed2;
+        el.innerHTML = app.users.map((u) => `<div class="user-card" data-uid="${escapeHtml(u.id)}"><div class="user-card-head"><div><strong>${escapeHtml(u.displayName)}</strong> <span style="font-size:12px;color:var(--text-sub);">(${escapeHtml(u.username)})</span> ${u.role === 'admin' ? '<span class="status-tag exported">主账号</span>' : (u.isActive ? '<span class="status-tag settled">启用中</span>' : '<span class="status-tag unsettled">已停用</span>')}</div></div><div class="user-card-stats">累计报单 ${u.recordCount} 条（待结算 ${u.unsettledCount} 条） · 原价 ${decToString(u.sumRaw, f2, true)} · 折算 <strong style="color:#0F766E;">${decToString(u.sumRatio, f2, true)}</strong></div><div class="mini-btns">${u.role !== 'admin' ? '<button type="button" class="mini-btn primary" data-user-edit="1">编辑 / 专属参数</button><button type="button" class="mini-btn danger" data-user-del="1">删除</button>' : ''}</div></div>`).join('');
+      }
+
+      function renderItemEditorRows(items, containerEl) {
+        containerEl.innerHTML = items.map((item, idx) => {
+          const isFixed = item.mode === 'fixed', unitVal = isFixed ? parseDecimal(item.fixedVal) : divPow10(mulDec(item.price, item.ratio), 2);
+          return `<div class="setting-item-row" data-idx="${idx}"><div class="setting-mode-bar"><span style="font-size:11.5px;font-weight:700;color:var(--text-sub);">折算方式</span><div class="mode-seg"><button type="button" class="mode-seg-btn ${!isFixed ? 'active' : ''}" data-set-mode="ratio">按比例 %</button><button type="button" class="mode-seg-btn ${isFixed ? 'active' : ''}" data-set-mode="fixed">固定数值</button></div></div><div class="setting-grid"><div class="field-group"><label>名称</label><input type="text" class="field-input-sm" data-field="name" value="${escapeHtml(item.name)}" /></div><div class="field-group"><label>单价</label><input type="text" inputmode="text" class="field-input-sm" data-field="price" value="${escapeHtml(item.price)}" /></div><div class="field-group"><label>${isFixed ? '固定数值' : '比例'}</label><div class="field-input-wrap"><input type="text" inputmode="${isFixed ? 'text' : 'decimal'}" class="field-input-sm" style="padding-right:26px;" data-field="${isFixed ? 'fixedVal' : 'ratio'}" value="${escapeHtml(isFixed ? item.fixedVal : item.ratio)}" /><span class="field-suffix">${isFixed ? '/件' : '%'}</span></div></div></div><div class="setting-item-footer"><span>单件折算：<strong data-role="unit-preview" style="color:var(--accent);">${decToString(unitVal, app.fixed2, true)}</strong></span><div class="mini-btns"><button type="button" class="mini-btn danger" data-del="1" ${items.length <= 1 ? 'disabled style="opacity:0.4"' : ''}>删除</button></div></div></div>`;
+        }).join('');
+      }
+
+      function renderSettings() {
+        if (!isAdmin()) return;
+        const preset = getActivePreset();
+        document.getElementById('presetPills').innerHTML = app.presets.map((p) => `<button type="button" class="preset-pill ${p.id === preset.id ? 'active' : ''}" data-preset-id="${escapeHtml(p.id)}">${escapeHtml(p.name)}</button>`).join('');
+        document.getElementById('btnDeletePreset').style.display = app.presets.length > 1 ? 'inline-flex' : 'none';
+        renderItemEditorRows(preset.items, document.getElementById('settingsItemList'));
+        document.getElementById('toggleFixed2').classList.toggle('on', app.fixed2);
+        document.getElementById('autoPurgeDaysInput').value = app.autoPurgeDays;
+        document.getElementById('remindDaysInput').value = app.remindDays;
+      }
+
+      async function copyText(text) {
+        try {
+          if (window.AndroidBridge && typeof window.AndroidBridge.copyText === 'function') { window.AndroidBridge.copyText(text); showToast('已复制到剪贴板'); return; }
+          if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); showToast('已复制到剪贴板'); return; }
+        } catch (_) {}
+        const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); showToast('已复制到剪贴板');
+      }
+
+      function csvCell(v) { return `"${String(v ?? '').replace(/"/g, '""')}"`; }
+
+      async function exportFilteredCsv() {
+        const list = getFilteredRecords();
+        if (list.length === 0) { showToast('当前没有可导出的报单'); return; }
+        const header = ['业务日期', '提交时间', '提交人', '方案', '结算状态', '备注', '项目明细', '原价合计', '折算合计'];
+        const rows = [header.map(csvCell).join(',')];
+        list.forEach((r) => {
+          const detail = (r.lines || []).map((l) => `${l.name}x${l.qty}(原${l.rawSub}/折${l.ratioSub})`).join(' ; ');
+          rows.push([r.bizDate, r.time, r.submitterName, r.presetName, r.isSettled ? '已结算' : '待结算', r.note || '', detail, r.totalRaw, r.totalRatio].map(csvCell).join(','));
+        });
+        const csvContent = '\uFEFF' + rows.join('\r\n'), filename = `耗材报单汇总_${app.todayStr}.csv`;
+        try {
+          if (window.AndroidBridge && typeof window.AndroidBridge.saveCsv === 'function') window.AndroidBridge.saveCsv(filename, csvContent);
+          else if (window.AndroidBridge && typeof window.AndroidBridge.shareText === 'function') window.AndroidBridge.shareText(filename, csvContent);
+          else { const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+          await rpc('rc_admin_mark_exported', { p_token: getToken() });
+          showToast(`已导出 ${list.length} 条报单并标记归档`); await bootstrapApp(true);
+        } catch (err) { showToast(err.message || '导出失败'); }
+      }
+
+      let inputModalHandler = null;
+      function openInputModal({ title, desc, placeholder, defaultValue = '' }, onConfirm) {
+        document.getElementById('inputModalTitle').textContent = title; document.getElementById('inputModalDesc').textContent = desc || '';
+        const f = document.getElementById('inputModalField'); f.placeholder = placeholder || ''; f.value = defaultValue;
+        inputModalHandler = onConfirm; document.getElementById('inputModal').classList.add('open');
+        setTimeout(() => { f.focus(); f.select(); }, 40);
+      }
+
+      document.getElementById('btnToggleServerCfg').addEventListener('click', () => document.getElementById('serverCfgBox').classList.toggle('hidden'));
+      document.getElementById('btnSaveServerCfg').addEventListener('click', () => { saveCloudCfg(document.getElementById('cfgUrlInput').value, document.getElementById('cfgKeyInput').value); showToast('已保存云端配置'); });
+      document.getElementById('btnResetServerCfg').addEventListener('click', () => { saveCloudCfg(DEFAULT_CLOUD.url, DEFAULT_CLOUD.key); document.getElementById('cfgUrlInput').value = DEFAULT_CLOUD.url; document.getElementById('cfgKeyInput').value = DEFAULT_CLOUD.key; showToast('已恢复默认配置'); });
+
+      async function doLogin() {
+        const u = document.getElementById('loginUsername').value.trim(), p = document.getElementById('loginPassword').value;
+        const cfgUrlVal = document.getElementById('cfgUrlInput').value.trim(), cfgKeyVal = document.getElementById('cfgKeyInput').value.trim();
+        if (cfgUrlVal && cfgKeyVal) saveCloudCfg(cfgUrlVal, cfgKeyVal);
+        if (!u || !p) { showToast('请输入账号和密码'); return; }
+        const btn = document.getElementById('btnLogin'); btn.disabled = true; btn.textContent = '登录中…';
+        try { const res = await rpc('rc_login', { p_username: u, p_password: p }); setToken(res.token); document.getElementById('loginPassword').value = ''; await bootstrapApp(false); }
+        catch (err) { showToast(err.message || '登录失败'); }
+        finally { btn.disabled = false; btn.textContent = '登录'; }
+      }
+      document.getElementById('btnLogin').addEventListener('click', doLogin);
+      document.getElementById('loginPassword').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+
+      function switchTab(tab) {
+        app.activeTab = tab;
+        document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${tab}`));
+        if (tab === 'records') loadRecords(true);
+        if (tab === 'chat') { if (app.activePeerKey) loadChatHistory(app.activePeerKey, true); else loadChatOverview(true); }
+        if (tab === 'settings' && isAdmin()) loadAdminUsers(true);
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+      document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => { haptic(); switchTab(b.dataset.tab); }));
+      document.getElementById('btnGoExport').addEventListener('click', () => switchTab('records'));
+      document.getElementById('btnGlobalRefresh').addEventListener('click', () => { haptic(); bootstrapApp(false); });
+
+      const calcListEl = document.getElementById('calcItemList');
+      calcListEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.step-btn'); if (!btn) return;
+        haptic();
+        const card = btn.closest('.calc-card'), id = card.dataset.itemId, input = card.querySelector('.qty-input');
+        const next = addDec(parseDecimal(app.quantities[id] || '0'), btn.dataset.action === 'inc' ? { sign: 1n, digits: 1n, scale: 0 } : { sign: -1n, digits: 1n, scale: 0 });
+        const nextStr = next.digits === 0n ? '' : decToString(next, false, false);
+        app.quantities[id] = nextStr; input.value = nextStr; saveDraftQty(); renderCalc(false);
+      });
+      calcListEl.addEventListener('input', (e) => {
+        const input = e.target.closest('.qty-input'); if (!input) return;
+        const id = input.closest('.calc-card').dataset.itemId, cleaned = cleanSignedNumber(input.value);
+        if (cleaned !== input.value) input.value = cleaned;
+        app.quantities[id] = cleaned; saveDraftQty(); renderCalc(false);
+      });
+
+      document.getElementById('btnClearQty').addEventListener('click', () => { haptic(); app.quantities = {}; document.getElementById('recordNoteInput').value = ''; saveDraftQty(); renderCalc(true); showToast('已归零重置'); });
+      document.getElementById('btnBatchQty').addEventListener('click', () => {
+        haptic();
+        openInputModal({ title: '批量统一填数量', desc: '支持正数或负数（如 -1 退货冲减）：', placeholder: '例如：10 或 -1' }, (val) => {
+          const cleaned = cleanSignedNumber(val);
+          (isAdmin() ? getActivePreset().items : app.subItems).forEach((it) => { app.quantities[it.id] = cleaned; });
+          saveDraftQty(); renderCalc(true);
+        });
+      });
+
+      document.getElementById('btnCopyResult').addEventListener('click', () => {
+        haptic();
+        const admin = isAdmin(), f2 = app.fixed2, { rows, totalRaw, totalRatio } = computeCalc(), target = rows.filter((r) => r.hasQty);
+        if (target.length === 0) { showToast('请先输入数量'); return; }
+        const dateStr = document.getElementById('bizDateInput').value || app.todayStr, note = document.getElementById('recordNoteInput').value.trim();
+        const lines = [`【${app.user.displayName} · ${dateStr}】${note ? ' ' + note : ''}`];
+        target.forEach((r) => lines.push(admin ? `· ${r.item.name} × ${r.qtyStr}（原价 ${decToString(r.rawSubDec, f2, true)} | 折算 ${decToString(r.ratioSubDec, f2, true)}）` : `· ${r.item.name} × ${r.qtyStr}（折算 ${decToString(r.ratioSubDec, f2, true)}）`));
+        lines.push('----------------');
+        if (admin) lines.push(`原价总合计：${decToString(totalRaw, f2, true)}`);
+        lines.push(`折算总合计：${decToString(totalRatio, f2, true)}`);
+        copyText(lines.join('\n'));
+      });
+
+      document.getElementById('btnSubmitRecord').addEventListener('click', async () => {
+        haptic();
+        const { rows } = computeCalc(), payload = rows.filter((r) => r.hasQty).map((r) => ({ id: r.item.id, qty: decToString(r.qtyDec, false, false) }));
+        if (payload.length === 0) { showToast('请至少填写一项非 0 数量'); return; }
+        const btn = document.getElementById('btnSubmitRecord'); btn.disabled = true;
+        try {
+          const res = await rpc('rc_submit_record', { p_token: getToken(), p_items: payload, p_note: document.getElementById('recordNoteInput').value.trim(), p_biz_date: document.getElementById('bizDateInput').value || app.todayStr });
+          app.quantities = {}; saveDraftQty(); document.getElementById('recordNoteInput').value = ''; renderCalc(true);
+          showToast(`报单提交成功！折算合计 ${decToString(res.totalRatio, app.fixed2, true)}`); loadRecords(true);
+        } catch (err) { showToast(err.message || '提交失败'); }
+        finally { btn.disabled = false; }
+      });
+
+      document.getElementById('filterUserSelect').addEventListener('change', () => loadRecords(false));
+      document.getElementById('filterSettleSelect').addEventListener('change', renderRecords);
+      document.getElementById('filterKeyword').addEventListener('input', renderRecords);
+
+      document.getElementById('recordsList').addEventListener('click', async (e) => {
+        const card = e.target.closest('.record-card'); if (!card) return;
+        const recId = card.dataset.recId, rec = app.records.find((r) => r.id === recId); if (!rec) return;
+        const settleBtn = e.target.closest('[data-rec-settle]');
+        if (settleBtn) {
+          const nextSettled = settleBtn.dataset.recSettle === '1';
+          try { await rpc('rc_admin_set_settled', { p_token: getToken(), p_record_ids: [recId], p_settled: nextSettled }); showToast(nextSettled ? '已标记为已结算' : '已撤销结算状态'); loadRecords(true); }
+          catch (err) { showToast(err.message); }
+          return;
+        }
+        if (e.target.closest('[data-rec-del]')) {
+          if (!confirm('确定删除这条云端报单记录吗？')) return;
+          try { await rpc('rc_delete_record', { p_token: getToken(), p_record_id: recId }); showToast('已删除报单'); loadRecords(true); }
+          catch (err) { showToast(err.message); }
+          return;
+        }
+        if (e.target.closest('[data-rec-copy]')) {
+          const admin = isAdmin(), f2 = app.fixed2, lines = [`【${rec.submitterName} · 业务日 ${rec.bizDate}】${rec.note ? ' ' + rec.note : ''}`];
+          (rec.lines || []).forEach((l) => lines.push(admin ? `· ${l.name} × ${l.qty}（原价 ${decToString(l.rawSub, f2, true)} | 折算 ${decToString(l.ratioSub, f2, true)}）` : `· ${l.name} × ${l.qty}（折算 ${decToString(l.ratioSub, f2, true)}）`));
+          if (admin) lines.push(`原价合计：${decToString(rec.totalRaw, f2, true)}`);
+          lines.push(`折算合计：${decToString(rec.totalRatio, f2, true)}`);
+          copyText(lines.join('\n'));
+        }
+      });
+
+      document.getElementById('btnBatchSettle').addEventListener('click', async () => {
+        const ids = getFilteredRecords().filter((r) => !r.isSettled).map((r) => r.id);
+        if (ids.length === 0) { showToast('当前筛选中没有待结算报单'); return; }
+        if (!confirm(`确定将当前筛选出的 ${ids.length} 条待结算报单全部标为「已结算」吗？`)) return;
+        try { await rpc('rc_admin_set_settled', { p_token: getToken(), p_record_ids: ids, p_settled: true }); showToast(`已批量结算 ${ids.length} 条报单`); loadRecords(true); }
+        catch (err) { showToast(err.message); }
+      });
+
+      document.getElementById('btnExportCsv').addEventListener('click', exportFilteredCsv);
+      document.getElementById('btnOpenPurge').addEventListener('click', () => document.getElementById('purgeModal').classList.add('open'));
+      document.getElementById('purgeModalCancel').addEventListener('click', () => document.getElementById('purgeModal').classList.remove('open'));
+      document.getElementById('purgeModal').addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-purge-mode]'); if (!btn) return;
+        if (!confirm(`确定执行「${btn.textContent.trim()}」吗？此操作不可撤销。`)) return;
+        try { const res = await rpc('rc_admin_purge_records', { p_token: getToken(), p_mode: btn.dataset.purgeMode, p_before_days: 7 }); document.getElementById('purgeModal').classList.remove('open'); showToast(`已清理 ${res.deletedCount} 条报单记录`); loadRecords(true); }
+        catch (err) { showToast(err.message); }
+      });
+
+      document.getElementById('btnRefreshChat').addEventListener('click', () => loadChatOverview(false));
+      document.getElementById('btnPurgeChat').addEventListener('click', async () => {
+        if (!confirm('确定清空云端全部聊天消息和图片吗？')) return;
+        try { const res = await rpc('rc_admin_purge_chat', { p_token: getToken(), p_mode: 'all', p_before_days: 30 }); showToast(`已清理 ${res.deletedCount} 条聊天消息`); loadChatOverview(true); }
+        catch (err) { showToast(err.message); }
+      });
+      document.getElementById('chatOverviewList').addEventListener('click', (e) => { const item = e.target.closest('.chat-list-item'); if (item) openChatRoom(item.dataset.peerKey, item.dataset.peerTitle); });
+      document.getElementById('btnChatBack').addEventListener('click', () => { app.activePeerKey = null; app.chatSelectMode = false; app.selectedMsgIds.clear(); updateSelectBarUI(); document.getElementById('chatRoomView').classList.add('hidden'); document.getElementById('chatOverviewView').classList.remove('hidden'); loadChatOverview(true); });
+      document.getElementById('btnChatRoomRefresh').addEventListener('click', () => { if (app.activePeerKey) loadChatHistory(app.activePeerKey, false); });
+
+      async function sendChatText() {
+        const input = document.getElementById('chatTextInput'), txt = input.value.trim();
+        if (!txt || !app.activePeerKey) return;
+        input.value = '';
+        try { await rpc('rc_chat_send', { p_token: getToken(), p_peer_key: app.activePeerKey, p_msg_type: 'text', p_content: txt }); await loadChatHistory(app.activePeerKey, true); }
+        catch (err) { showToast(err.message || '发送失败'); }
+      }
+      document.getElementById('btnChatSend').addEventListener('click', sendChatText);
+      document.getElementById('chatTextInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChatText(); });
+      document.getElementById('chatImageInput').addEventListener('change', async (e) => {
+        let files = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (files.length === 0 || !app.activePeerKey) return;
+        if (files.length > 9) {
+          showToast('单次最多发送 9 张照片，已自动取前 9 张');
+          files = files.slice(0, 9);
+        }
+        let sentCount = 0;
+        for (let i = 0; i < files.length; i++) {
+          showToast(`正在压缩并发送图片 (${i + 1}/${files.length})…`);
+          try {
+            const dataUrl = await compressImageFile(files[i]);
+            await rpc('rc_chat_send', { p_token: getToken(), p_peer_key: app.activePeerKey, p_msg_type: 'image', p_content: dataUrl });
+            sentCount++;
+          } catch (err) {
+            showToast(`第 ${i + 1} 张发送失败：${err.message || '未知错误'}`);
+          }
+        }
+        if (sentCount > 0) {
+          await loadChatHistory(app.activePeerKey, false);
+          showToast(`成功发送 ${sentCount} 张图片`);
+        }
+      });
+
+      document.getElementById('btnChatSelectMode').addEventListener('click', () => {
+        app.chatSelectMode = !app.chatSelectMode;
+        app.selectedMsgIds.clear();
+        updateSelectBarUI();
+        renderChatMessages(false);
+      });
+
+      document.getElementById('btnChatCancelSelect').addEventListener('click', () => {
+        app.chatSelectMode = false;
+        app.selectedMsgIds.clear();
+        updateSelectBarUI();
+        renderChatMessages(false);
+      });
+
+      document.getElementById('btnChatDeleteSelected').addEventListener('click', async () => {
+        const ids = Array.from(app.selectedMsgIds);
+        if (ids.length === 0) { showToast('请先勾选要删除的照片或消息'); return; }
+        if (!confirm(`确定永久删除选中的 ${ids.length} 条照片/消息吗？\n删除后云端数据不可恢复！`)) return;
+        try {
+          const res = await rpc('rc_admin_delete_messages', { p_token: getToken(), p_message_ids: ids });
+          app.chatSelectMode = false;
+          app.selectedMsgIds.clear();
+          updateSelectBarUI();
+          await loadChatHistory(app.activePeerKey, false);
+          loadChatOverview(true);
+          showToast(`已永久删除 ${res.deletedCount} 条记录`);
+        } catch (err) { showToast(err.message || '删除失败'); }
+      });
+
+      document.getElementById('chatMessagesBox').addEventListener('click', async (e) => {
+        const row = e.target.closest('.msg-row');
+        if (!row) return;
+        const msgId = row.dataset.msgId;
+        const msg = app.chatMessages.find((m) => m.id === msgId);
+        if (!msg) return;
+
+        if (e.target.closest('[data-msg-check]')) {
+          if (app.selectedMsgIds.has(msgId)) app.selectedMsgIds.delete(msgId);
+          else app.selectedMsgIds.add(msgId);
+          updateSelectBarUI();
+          return;
+        }
+        if (e.target.closest('[data-save-img]')) {
+          saveChatImage(msg.content);
+          return;
+        }
+        if (e.target.closest('[data-del-msg]')) {
+          if (!confirm('确定永久删除这张照片吗？\n删除后云端数据不可恢复！')) return;
+          try {
+            await rpc('rc_admin_delete_messages', { p_token: getToken(), p_message_ids: [msgId] });
+            await loadChatHistory(app.activePeerKey, false);
+            loadChatOverview(true);
+            showToast('照片已永久删除');
+          } catch (err) { showToast(err.message || '删除失败'); }
+          return;
+        }
+        const img = e.target.closest('[data-preview-img]');
+        if (img) {
+          if (app.chatSelectMode) {
+            if (app.selectedMsgIds.has(msgId)) app.selectedMsgIds.delete(msgId);
+            else app.selectedMsgIds.add(msgId);
+            updateSelectBarUI();
+            renderChatMessages(false);
+            return;
+          }
+          document.getElementById('lightboxImg').src = img.src;
+          document.getElementById('lightbox').classList.add('open');
+        }
+      });
+
+      document.getElementById('btnLightboxSave').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const srcUrl = document.getElementById('lightboxImg').src;
+        if (srcUrl) saveChatImage(srcUrl);
+      });
+      document.getElementById('btnLightboxClose').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('lightbox').classList.remove('open');
+      });
+      document.getElementById('lightbox').addEventListener('click', (e) => {
+        if (e.target.id === 'lightbox' || e.target.id === 'lightboxImg') {
+          document.getElementById('lightbox').classList.remove('open');
+        }
+      });
+
+      async function saveCloudConfig(toastMsg = '配置已同步到云端') {
+        try { await rpc('rc_save_config', { p_token: getToken(), p_presets: app.presets, p_active_preset_id: app.activePresetId, p_fixed2: app.fixed2, p_auto_purge_days: app.autoPurgeDays, p_remind_days: app.remindDays }); showToast(toastMsg); renderCalc(true); }
+        catch (err) { showToast(err.message || '保存失败'); }
+      }
+      document.getElementById('presetPills').addEventListener('click', (e) => { const pill = e.target.closest('.preset-pill'); if (!pill) return; app.activePresetId = pill.dataset.presetId; renderSettings(); renderCalc(true); });
+      document.getElementById('btnNewPreset').addEventListener('click', () => { openInputModal({ title: '新建全局模板', placeholder: '如：标准模板B' }, (name) => { if (!name) return; const cur = getActivePreset(), newId = 'preset_' + Date.now(); app.presets.push({ id: newId, name, items: cur.items.map((it, i) => ({ ...it, id: `${newId}_item_${i}` })) }); app.activePresetId = newId; renderSettings(); saveCloudConfig(`已创建模板「${name}」`); }); });
+      document.getElementById('btnRenamePreset').addEventListener('click', () => { const cur = getActivePreset(); openInputModal({ title: '重命名模板', defaultValue: cur.name }, (name) => { if (!name) return; cur.name = name; renderSettings(); saveCloudConfig('已重命名模板'); }); });
+      document.getElementById('btnDeletePreset').addEventListener('click', () => { if (app.presets.length <= 1) return; const cur = getActivePreset(); if (!confirm(`确定删除模板「${cur.name}」吗？`)) return; app.presets = app.presets.filter((p) => p.id !== cur.id); app.activePresetId = app.presets[0].id; renderSettings(); saveCloudConfig('已删除模板'); });
+
+      function bindItemEditorEvents(containerEl, getItemsArray, onRerender) {
+        containerEl.addEventListener('input', (e) => {
+          const input = e.target.closest('.field-input-sm'); if (!input) return;
+          const row = input.closest('.setting-item-row'), item = getItemsArray()[Number(row.dataset.idx)]; if (!item) return;
+          const field = input.dataset.field; let val = input.value;
+          if (field === 'price' || field === 'fixedVal') val = cleanSignedNumber(val);
+          else if (field !== 'name') { val = val.replace(/[^\d.]/g, ''); const parts = val.split('.'); if (parts.length > 2) val = parts[0] + '.' + parts.slice(1).join(''); }
+          if (field !== 'name' && val !== input.value) {
+            const start = input.selectionStart;
+            const delta = val.length - input.value.length;
+            input.value = val;
+            const next = Math.max(0, start == null ? val.length : start + delta);
+            try { input.setSelectionRange(next, next); } catch (_) {}
+          }
+          item[field] = val;
+          const unitVal = item.mode === 'fixed' ? parseDecimal(item.fixedVal) : divPow10(mulDec(item.price, item.ratio), 2);
+          row.querySelector('[data-role="unit-preview"]').textContent = decToString(unitVal, app.fixed2, true);
+        });
+        containerEl.addEventListener('click', (e) => {
+          const row = e.target.closest('.setting-item-row'); if (!row) return;
+          const idx = Number(row.dataset.idx), items = getItemsArray(), item = items[idx]; if (!item) return;
+          const modeBtn = e.target.closest('[data-set-mode]');
+          if (modeBtn) { item.mode = modeBtn.dataset.setMode; onRerender(); return; }
+          if (e.target.closest('[data-del]') && items.length > 1) { items.splice(idx, 1); onRerender(); }
+        });
+      }
+
+      bindItemEditorEvents(document.getElementById('settingsItemList'), () => getActivePreset().items, () => { renderSettings(); renderCalc(true); });
+      document.getElementById('btnAddItem').addEventListener('click', () => { getActivePreset().items.push({ id: 'item_' + Date.now(), name: '新项目', price: '1000', mode: 'ratio', fixedVal: '100', ratio: '10' }); renderSettings(); });
+      document.getElementById('toggleFixed2').addEventListener('click', () => { app.fixed2 = !app.fixed2; renderSettings(); renderCalc(true); });
+      document.getElementById('btnSaveCloudConfig').addEventListener('click', () => saveCloudConfig('全局模板已保存到云端'));
+      document.getElementById('btnSavePolicy').addEventListener('click', () => { app.autoPurgeDays = Math.max(0, parseInt(document.getElementById('autoPurgeDaysInput').value || '0', 10)); app.remindDays = Math.max(0, parseInt(document.getElementById('remindDaysInput').value || '0', 10)); saveCloudConfig('清理与提醒策略已保存'); });
+
+      let editingUserId = null, editingUserActive = true, editingUserItems = [];
+      function openUserModal(userObj = null) {
+        editingUserId = userObj ? userObj.id : null; editingUserActive = userObj ? Boolean(userObj.isActive) : true;
+        document.getElementById('userModalTitle').textContent = userObj ? `编辑子账号 · ${userObj.displayName}` : '新建子账号';
+        document.getElementById('uUsername').value = userObj ? userObj.username : '';
+        document.getElementById('uDisplayName').value = userObj ? userObj.displayName : '';
+        document.getElementById('uPassword').value = '';
+        document.getElementById('uPasswordLabel').textContent = userObj ? '重置密码（留空则不修改）' : '初始密码（至少 4 位）';
+        document.getElementById('uActiveToggle').classList.toggle('on', editingUserActive);
+        const baseItems = (userObj && Array.isArray(userObj.customItems) && userObj.customItems.length > 0) ? userObj.customItems : getActivePreset().items;
+        editingUserItems = baseItems.map((it) => ({ ...it }));
+        renderItemEditorRows(editingUserItems, document.getElementById('userCustomItemsList'));
+        document.getElementById('userModal').classList.add('open');
+      }
+
+      bindItemEditorEvents(document.getElementById('userCustomItemsList'), () => editingUserItems, () => renderItemEditorRows(editingUserItems, document.getElementById('userCustomItemsList')));
+      document.getElementById('uActiveToggle').addEventListener('click', () => { editingUserActive = !editingUserActive; document.getElementById('uActiveToggle').classList.toggle('on', editingUserActive); });
+      document.getElementById('btnCopyFromPreset').addEventListener('click', () => { editingUserItems = getActivePreset().items.map((it) => ({ ...it })); renderItemEditorRows(editingUserItems, document.getElementById('userCustomItemsList')); showToast('已复制当前默认模板项目'); });
+      document.getElementById('btnAddUserCustomItem').addEventListener('click', () => { editingUserItems.push({ id: 'item_' + Date.now(), name: '专属项目', price: '1000', mode: 'ratio', fixedVal: '100', ratio: '10' }); renderItemEditorRows(editingUserItems, document.getElementById('userCustomItemsList')); });
+      document.getElementById('btnAddUser').addEventListener('click', () => openUserModal(null));
+      document.getElementById('userModalCancel').addEventListener('click', () => document.getElementById('userModal').classList.remove('open'));
+      document.getElementById('userModalConfirm').addEventListener('click', async () => {
+        try {
+          await rpc('rc_admin_save_user', { p_token: getToken(), p_user_id: editingUserId, p_username: document.getElementById('uUsername').value.trim(), p_display_name: document.getElementById('uDisplayName').value.trim(), p_password: document.getElementById('uPassword').value, p_is_active: editingUserActive, p_custom_items: editingUserItems });
+          document.getElementById('userModal').classList.remove('open'); showToast(editingUserId ? '子账号已更新' : '子账号已创建'); loadAdminUsers(true);
+        } catch (err) { showToast(err.message || '保存失败'); }
+      });
+
+      document.getElementById('adminUsersList').addEventListener('click', async (e) => {
+        const card = e.target.closest('.user-card'); if (!card) return;
+        const u = app.users.find((x) => x.id === card.dataset.uid); if (!u) return;
+        if (e.target.closest('[data-user-edit]')) openUserModal(u);
+        else if (e.target.closest('[data-user-del]')) {
+          if (!confirm(`确定删除子账号「${u.displayName}」及其关联报单吗？此操作不可撤销！`)) return;
+          try { await rpc('rc_admin_delete_user', { p_token: getToken(), p_target_user_id: u.id }); showToast('已删除该子账号'); loadAdminUsers(true); loadRecords(true); }
+          catch (err) { showToast(err.message); }
+        }
+      });
+
+      document.getElementById('btnOpenChangePw').addEventListener('click', () => { document.getElementById('oldPwInput').value = ''; document.getElementById('newPwInput').value = ''; document.getElementById('newPwConfirmInput').value = ''; document.getElementById('pwModal').classList.add('open'); });
+      document.getElementById('pwModalCancel').addEventListener('click', () => document.getElementById('pwModal').classList.remove('open'));
+      document.getElementById('pwModalConfirm').addEventListener('click', async () => {
+        const o = document.getElementById('oldPwInput').value, n1 = document.getElementById('newPwInput').value, n2 = document.getElementById('newPwConfirmInput').value;
+        if (n1.length < 4) { showToast('新密码至少 4 位'); return; }
+        if (n1 !== n2) { showToast('两次输入的新密码不一致'); return; }
+        try { await rpc('rc_change_password', { p_token: getToken(), p_old_password: o, p_new_password: n1 }); document.getElementById('pwModal').classList.remove('open'); showToast('密码修改成功'); }
+        catch (err) { showToast(err.message); }
+      });
+
+      document.getElementById('btnLogout').addEventListener('click', async () => {
+        if (!confirm('确定退出当前账号吗？')) return;
+        try { await rpc('rc_logout', { p_token: getToken() }); } catch (_) {}
+        setToken(''); app.user = null; showLoginScreen(); showToast('已退出登录');
+      });
+
+      document.getElementById('inputModalCancel').addEventListener('click', () => { document.getElementById('inputModal').classList.remove('open'); inputModalHandler = null; });
+      document.getElementById('inputModalConfirm').addEventListener('click', () => { const v = document.getElementById('inputModalField').value.trim(); document.getElementById('inputModal').classList.remove('open'); if (inputModalHandler) inputModalHandler(v); inputModalHandler = null; });
+      document.getElementById('inputModalField').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('inputModalConfirm').click(); });
+
+      const isInsideNativeApp = Boolean(window.AndroidBridge) || navigator.userAgent.includes('RatioCalcNativeApp');
+      if (!isInsideNativeApp && (location.protocol === 'http:' || location.protocol === 'https:')) {
+        fetch('./ratio-calculator.apk', { method: 'HEAD', cache: 'no-store' }).then((res) => { if (res.ok) document.getElementById('apkBanner').classList.add('visible'); }).catch(() => {});
+      }
+
+      loadDraftQty();
+      bootstrapApp(true);
+    })();
+  </script>
+</body>
+</html>
